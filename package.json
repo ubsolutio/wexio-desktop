@@ -1,0 +1,39 @@
+{
+  "name": "wexio-desktop",
+  "productName": "wexio",
+  "version": "1.0.0",
+  "description": "wexio skladová evidencia – desktopová (offline) verzia pre Linux a Windows",
+  "main": "main.js",
+  "author": "predajna.ratten",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "serve": "node server.js",
+    "dist:linux": "electron-builder --linux AppImage",
+    "dist:win": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "sk.ratten.wexio",
+    "productName": "wexio",
+    "files": [
+      "main.js",
+      "server.js",
+      "index.html",
+      "build/icon.png"
+    ],
+    "linux": {
+      "target": ["AppImage"],
+      "category": "Office",
+      "icon": "build/icon.png"
+    },
+    "win": {
+      "target": ["portable"],
+      "icon": "build/icon.png"
+    }
+  }
+}
