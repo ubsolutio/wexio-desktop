@@ -32,7 +32,7 @@ npm start
 npm run dist:linux
 ```
 
-Výsledok: `dist/wexio-1.0.0.AppImage` – spustiteľný súbor, netreba inštalovať.
+Výsledok: `dist/wexio-<verzia>.AppImage` – spustiteľný súbor, netreba inštalovať.
 
 ## Build (Windows portable)
 
@@ -40,9 +40,37 @@ Výsledok: `dist/wexio-1.0.0.AppImage` – spustiteľný súbor, netreba inštal
 npm run dist:win
 ```
 
+## Verzovanie a vydanie novej verzie
+
+Verzia v `package.json` nadväzuje na GitHub tagy (po v1.0.4 nasleduje v1.0.5 atď.). Novú verziu vydávame takto:
+
+```bash
+# 1. úprava kódu + zvýšenie "version" v package.json
+git add -A
+git commit -m "wexio v1.0.6: popis zmeny"
+git push
+
+# 2. push tagu – spustí Actions build a vytvorí release s AppImage
+git tag v1.0.6
+git push origin v1.0.6
+```
+
+Build beží 1–2 minúty (Actions → Build Linux); AppImage sa automaticky pripojí do release.
+
+Pozn.: release vytvárajte vždy cez `git push origin <tag>`, nie cez `gh release create` – tag vytvorený cez API niekedy nespustí build.
+
 ## Denné zálohy
 
 Pri každom uložení sa raz za deň vytvorí kópia `backups/data-YYYY-MM-DD.json` (ponechá 30 dní).
+
+## Spustenie AppImage
+
+```bash
+chmod +x wexio-1.0.5.AppImage
+./wexio-1.0.5.AppImage
+```
+
+Ak systém hlási chybu `libfuse`: `sudo apt install libfuse2`.
 
 ## Obmedzenia oproti online verzii
 
