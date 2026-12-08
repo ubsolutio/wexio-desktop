@@ -1,7 +1,7 @@
 {
   "name": "wexio-desktop",
   "productName": "wexio",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "wexio skladová evidencia – desktopová (offline) verzia pre Linux a Windows",
   "main": "main.js",
   "author": "predajna.ratten",
@@ -27,12 +27,16 @@
       "build/icon.png"
     ],
     "linux": {
-      "target": ["AppImage"],
+      "target": [
+        "AppImage"
+      ],
       "category": "Office",
       "icon": "build/icon.png"
     },
     "win": {
-      "target": ["portable"],
+      "target": [
+        "portable"
+      ],
       "icon": "build/icon.png"
     }
   }

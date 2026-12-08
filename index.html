@@ -11,6 +11,8 @@
 window.NAS_MODE = true; // odomkne vsetky funkcie (ako plan Legend) – vsetko bezi lokalne
 try {
   if (!localStorage.getItem('skladSession')) localStorage.setItem('skladSession', JSON.stringify({role:'company',cid:'local',name:'Desktop',until:'',calc:true,plan:'legend',planName:'Legend',planUntil:'',planCards:0,planMoves:0,e2ee:null,sid:'local',token:'local'}));
+  // v1.0.7: cookie banner sa v desktop verzii nezobrazi (žiadne cookies sa nezbierajú, appka bezi lokalne)
+  if (!localStorage.getItem('wexioConsent')) localStorage.setItem('wexioConsent', JSON.stringify({necessary:true, stats:false, ts:new Date().toISOString()}));
 } catch(e) {}
 </script>
 <meta charset="UTF-8">
