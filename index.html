@@ -14,6 +14,15 @@ try {
   // v1.0.7: cookie banner sa v desktop verzii nezobrazi (žiadne cookies sa nezbierajú, appka bezi lokalne)
   if (!localStorage.getItem('wexioConsent')) localStorage.setItem('wexioConsent', JSON.stringify({necessary:true, stats:false, ts:new Date().toISOString()}));
 } catch(e) {}
+// v1.1.0beta: v desktope skryjeme funkcie, ktoré sú určené len pre webovú/server verziu
+// (API kľúče, zmena hesla, Google účet a záloha na Google Disk, predplatné, odhlásenie)
+document.addEventListener('DOMContentLoaded', function () {
+  var st = document.createElement('style');
+  st.textContent = ''
+    + '#planBtn, #logoutBtn, #accessUntil { display:none !important; }'
+    + '.card:has(#apiKeyList), .card:has(#akCreate), .card:has(#gdcConnectBtn), .card:has(#gdcDisconnectBtn), .card:has(#gdcBackupBtn), .card:has(#gdConnectBtn), .card:has(#gdBackupBtn), .card:has(#pwChangeBtn) { display:none !important; }';
+  document.head.appendChild(st);
+});
 </script>
 <script>
 // ====== wexio-desktop v1.0.10: vlastna napoveda pre polia s "list" (datalist) ======
@@ -2426,6 +2435,7 @@ async function loadState() {
 let saveTimer = null;
 let skladRev = 0; // zámok proti súbežnej editácii (v1.05.000): verzia dát, ktorú má appka načítanú
 function saveState() {
+  stockDirty(); // v1.1.0beta: zmena dát ruší cache skladových stavov
   if (backend === 'local') {
     localStorage.setItem('skladState', JSON.stringify(state));
     setSaveState('✓ Uložené lokálne', 'ok');
@@ -2487,7 +2497,7 @@ function setSaveState(txt, cls) {
 // ====== Výpočty skladu (FIFO) ======
 // Vráti {id: {qty, avgPrice, lastPrice, value, layers}}
 // FIFO: výdajky odoberajú z najstarších príjemok; priemerná cena = vážený priemer zostatkových vrstiev.
-function computeStock(upTo, wh) { // upTo = ISO dátum (voliteľné): skladový stav k tomu dňu; wh = id skladu (voliteľné): stav len pre tento sklad, null = celá firma (v1.15.000)
+function computeStockRaw(upTo, wh) { // upTo = ISO dátum (voliteľné): skladový stav k tomu dňu; wh = id skladu (voliteľné): stav len pre tento sklad, null = celá firma (v1.15.000)
   const docs = [...state.docs].sort((a,b) => ((a.date||'')+(a.time||'')).localeCompare((b.date||'')+(b.time||'')) || (a.id<b.id?-1:1));
   // vynulovanie množstva služieb po uzavretí roku: počítajú sa len pohyby po poslednom uzavretom roku
   const closedNums = (state.closedYears||[]).map(Number).filter(n => !isNaN(n));
@@ -2550,6 +2560,19 @@ function computeStock(upTo, wh) { // upTo = ISO dátum (voliteľné): skladový 
     s.avgPrice = s.qty > 1e-9 ? s.value / s.qty : (s.lastPrice || 0);
   }
   return stock;
+}
+// v1.1.0beta: cache výsledkov computeStock – prepnutie medzi sekciami pri veľkom počte dokladov
+// už neprepočítava celý FIFO replay zakaždým; cache sa zruší pri každej zmene dát (stockDirty).
+let _stockCacheEpoch = 0;
+const _stockCache = new Map();
+function stockDirty() { _stockCacheEpoch++; _stockCache.clear(); }
+function computeStock(upTo, wh) {
+  const k = (upTo || '') + '\u0001' + (wh || '');
+  const hit = _stockCache.get(k);
+  if (hit && hit.epoch === _stockCacheEpoch) return hit.val;
+  const v = computeStockRaw(upTo, wh);
+  _stockCache.set(k, { epoch: _stockCacheEpoch, val: v });
+  return v;
 }
 function margin(salePrice, avgPrice) {
   // prirážka k nákupu: nákup 100 + 30 % prirážky = predaj 130 → marža 30 %
@@ -2862,6 +2885,7 @@ let whTransferOpen = false; // okno presunu medzi skladmi (v1.16.000)
 let whTrFrom = null, whTrTo = null; // zdrojový a cieľový sklad presunu
 let whTrRows = []; // riadky presunu: [{name, qty}]
 let docYearFilter = (new Date()).getFullYear(); // filter pohybov podľa roku (0 = všetky roky)
+let docRowsLimit = 100; // v1.1.0beta: koľko dokladov vykresliť naraz (zvyšuje sa tlačidlom „Zobraziť viac“)
 let statYear = (new Date()).getFullYear(); // rok v Štatistikách // či je otvorené okno nového dokladu
 let statCustSort = {key: 'sum', dir: -1}; // zoraďovanie zoznamu odberateľov
 let statSupSort = {key: 'sum', dir: -1}; // zoraďovanie zoznamu dodávateľov
@@ -3264,6 +3288,11 @@ function renderDocs(section = 'pohyby') {
     if (typeof va === 'string' && typeof vb === 'string') return collDoc.compare(va, vb) * docSortDir;
     return ((va||0) - (vb||0)) * docSortDir;
   });
+  // v1.1.0beta: stránkovanie – pri veľkom počte dokladov vykreslíme len prvých docRowsLimit,
+  // zvyšok po kliknutí na „Zobraziť viac“ (prepnutie sekcií zostane rýchle aj pri tisícoch pohybov)
+  const docsTotal = docs.length;
+  const docsShown = docs.slice(0, docRowsLimit);
+  docs.length = 0; docs.push(...docsShown);
   const rowsSum = docs.map(d => {
     const sum = d.lines.reduce((t,l)=> t + (Number(l.qty)||0)*(Number(l.price)||0), 0);
     const sumVat = vatOn() ? d.lines.reduce((t,l)=> {
@@ -3472,6 +3501,7 @@ function renderDocs(section = 'pohyby') {
   <table>
     <tr>${section !== 'cp' ? `<th class="no-print" style="text-align:center" title="Značka výdajky – dvojklikom zapnite/vypnite (farba v Nastaveniach)">🚗</th><th class="no-print" style="text-align:center" title="Značka výdajky – dvojklikom zapnite/vypnite (farba v Nastaveniach)">€</th>` : ''}${dth('ref','Doklad')}${dth('date','Dátum')}${dth('time','Čas')}${dth('partner','Partner')}<th>Poznámka</th><th>Riadky</th>${section === 'cp' ? '' : '<th style="text-align:right" title="Nákupná hodnota vydaného tovaru v skladových (priemerných nákupných) cenách">Skladová suma</th>'}${dth('sum', vatOn() ? 'Suma bez DPH' : 'Suma')}${section === 'cp' ? `${vatOn() ? '<th>DPH</th>' + dth('sumvat','Suma s DPH') : ''}<th>Marža €</th><th>Marža %</th>` : (vatOn() ? dth('sumvat','Suma s DPH') : '')}<th class="no-print">Akcie</th></tr>
     ${docRows || `<tr><td colspan="${section === 'cp' ? 12 : 12}" class="muted" style="text-align:center">${section === 'cp' ? 'Žiadne cenové ponuky.' : 'Žiadne pohyby na sklade.'}</td></tr>`}
+    ${docsTotal > docs.length ? `<tr><td colspan="12" style="text-align:center;padding:8px"><button class="btn sec" id="wxMoreDocs">⬇ Zobraziť viac (zobrazených ${docs.length} z ${docsTotal})</button></td></tr>` : ''}
   </table>`;
 }
 function duplicateDocToday(id) { // v1.30.003: duplikovať doklad s dnešným dátumom (Pohyby / Ponuky / Fakturácia)
@@ -3500,7 +3530,7 @@ function duplicateDocToday(id) { // v1.30.003: duplikovať doklad s dnešným d�
     cp.invRev = !!d.invRev;
   }
   if (!confirm('Duplikovať doklad ' + (d.ref||'') + ' s dnešným dátumom (' + dateSk(cp.date) + ')?\n\nNové číslo: ' + cp.ref)) return;
-  state.docs.push(cp);
+  state.docs.push(cp); stockDirty();
   skladAudit('⧉ Duplikovaný doklad ' + (d.ref||'') + ' → ' + cp.ref + ' (' + dateSk(cp.date) + ')');
   saveState(); render();
 }
@@ -3538,8 +3568,8 @@ function whTransferSave() { // presun medzi skladmi (v1.16.000): výdajka zo zdr
   const today = todayISO(), time = new Date().toTimeString().slice(0,8);
   const fn = whName(whTrFrom), tn = whName(whTrTo);
   const note = '↔️ Presun medzi skladmi: ' + fn + ' → ' + tn;
-  state.docs.push({id: uid(), type: 'V', date: today, time, ref: autoRef('V'), partner: 'Presun → ' + tn, note, wh: whTrFrom, car: false, eur: false, lines: lines.map(l => ({...l}))});
-  state.docs.push({id: uid(), type: 'P', date: today, time, ref: autoRef('P'), partner: 'Presun ← ' + fn, note, wh: whTrTo, car: false, eur: false, lines: lines.map(l => ({...l}))});
+  state.docs.push({id: uid(), type: 'V', date: today, time, ref: autoRef('V'), partner: 'Presun → ' + tn, note, wh: whTrFrom, car: false, eur: false, lines: lines.map(l => ({...l}))}); stockDirty();
+  state.docs.push({id: uid(), type: 'P', date: today, time, ref: autoRef('P'), partner: 'Presun ← ' + fn, note, wh: whTrTo, car: false, eur: false, lines: lines.map(l => ({...l}))}); stockDirty();
   skladAudit('↔️ Presun medzi skladmi: ' + fn + ' → ' + tn + ' (' + lines.length + ' položiek)');
   whTransferOpen = false;
   saveState(); render();
@@ -7162,7 +7192,7 @@ function mergeDocs(arr, out) {
       (whCtx.created.length ? '\n\nNové sklady sa vytvoria: ' + whCtx.created.join(', ') + '.' : ''))) {
     out.textContent = 'Import zrušený.'; return;
   }
-  state.docs = state.docs.concat(newDocs);
+  state.docs = state.docs.concat(newDocs); stockDirty();
   saveState();
   out.innerHTML = '✓ Hotovo: pridaných ' + addedDocs + ' dokladov, preskočených ' + skippedDup + ' (už existujú).' +
     (createdCards ? '<br>✚ Automaticky založených ' + createdCards + ' nových skladových kariet.' : '') +
@@ -8290,7 +8320,7 @@ function prijemkaZFaktury(id) { // v1.31.000: vytvorí príjemku na sklad z prij
     partner: src.partner, note: '', wh: (whPlanOk() ? whCurrent() : undefined), car: false, eur: false, // v1.31.001: príjemka má vlastné číslo, čistá bez poznámky – prepojenie je cez 🔗
     lines: src.lines.map(l => ({...l})), docFakIn: src.id };
   src.docP = p.id;
-  state.docs.push(p);
+  state.docs.push(p); stockDirty();
   skladAudit('⬇ Príjemka ' + p.ref + ' vytvorená z prijatej faktúry ' + (src.ref||'') + ' (' + p.lines.length + ' položiek)');
   saveState(); render();
 }
@@ -8328,7 +8358,7 @@ function vydajkaZFaktury(id) { // v1.32.002: vytvorí výdajku k vystavenej fakt
     note: 'Automaticky vytvorené k faktúre č. ' + src.ref, wh: src.wh, car: !!src.car, eur: !!src.eur,
     lines: src.lines.map(l => ({...l})), docFak: src.id, autoFak: 1 }; // rovnaká výdajka ako pri automatickom vytvorení k faktúre
   src.docV = v.id;
-  state.docs.push(v);
+  state.docs.push(v); stockDirty();
   skladAudit('⬆ Výdajka ' + v.ref + ' vytvorená k faktúre ' + (src.ref||'') + ' (' + v.lines.length + ' položiek)');
   saveState(); render();
 }
@@ -8713,7 +8743,7 @@ function bindEvents() {
     if (!d) return;
     delete d.deletedAt;
     state.trash.docs = state.trash.docs.filter(x=>x.id!==d.id);
-    state.docs.push(d);
+    state.docs.push(d); stockDirty();
     saveState(); render();
   });
   document.querySelectorAll('[data-purge-doc]').forEach(b => b.onclick = () => {
@@ -8825,7 +8855,7 @@ function bindEvents() {
   if (akShopHelpBtn) akShopHelpBtn.onclick = apiKeysShopHelp;
   if ($('#apiKeyList')) apiKeysLoad();
   const docYearSel = $('#docYearFilter');
-  if (docYearSel) docYearSel.onchange = () => { docYearFilter = Number(docYearSel.value); render(); };
+  if (docYearSel) docYearSel.onchange = () => { docYearFilter = Number(docYearSel.value); docRowsLimit = 100; render(); };
   const whFilterSel = $('#whFilterSel');
   if (whFilterSel) whFilterSel.onchange = () => { whFilter = whFilterSel.value === 'all' ? 'all' : whFilterSel.value; render(); }; // viac skladov (v1.13.000)
   const statYearSel = $('#statYearSel');
@@ -9278,7 +9308,7 @@ function buildCalcMenu() {
       const i = state.docs.findIndex(d=>d.id===editingDocId);
       state.docs[i] = doc;
     } else {
-      state.docs.push(doc);
+      state.docs.push(doc); stockDirty();
     }
     // ===== v1.27.000: faktúra ⇄ výdajka (prepojenie, automatická výdajka, synchronizácia) =====
     let fakPairInfo = '';
@@ -9299,7 +9329,7 @@ function buildCalcMenu() {
     if (!wasEdit && doc.type === 'F' && !draftFromDoc) { // nová faktúra bez výdajky → automaticky sa vytvorí výdajka, ktorá odpočíta zo skladu
       const vDoc = { id: uid(), type: 'V', date: doc.date, time: doc.time, ref: autoRef('V'), partner: doc.partner, note: 'Automaticky vytvorené k faktúre č. ' + doc.ref, wh: doc.wh, car: !!doc.car, eur: !!doc.eur, lines: doc.lines.map(l => ({...l})), docFak: doc.id, autoFak: 1 };
       doc.docV = vDoc.id;
-      state.docs.push(vDoc);
+      state.docs.push(vDoc); stockDirty();
       fakPairInfo = ' + automatická výdajka ' + (vDoc.ref || '');
     }
     editingDocId = null; resetDraftLines(10); draftNote=''; draftPartner=''; docModalOpen=false;
@@ -9608,6 +9638,8 @@ function buildCalcMenu() {
   document.querySelectorAll('[data-cp2v-doc]').forEach(b => b.onclick = () => cpToVydajka(b.dataset.cp2vDoc)); // výdajka z CP (v1.21.000)
   document.querySelectorAll('[data-dbl-doc]').forEach(r => r.ondblclick = () => openDocEdit(r.dataset.dblDoc));
   document.querySelectorAll('[data-dbl-item]').forEach(r => r.ondblclick = () => { editingItemId = r.dataset.dblItem; render(); }); // dvojklik na kartu = úprava (v1.15.001)
+  const wxMore = $('#wxMoreDocs'); // v1.1.0beta: stránkovanie dokladov
+  if (wxMore) wxMore.onclick = () => { docRowsLimit += 200; render(); };
   document.querySelectorAll('[data-del-doc]').forEach(b => b.onclick = () => {
     const d = state.docs.find(x=>x.id===b.dataset.delDoc);
     if (!d) return;
@@ -9651,7 +9683,7 @@ function buildCalcMenu() {
     d.deletedAt = new Date().toISOString();
     state.trash.docs.push(d);
     if (extra) { extra.deletedAt = new Date().toISOString(); state.trash.docs.push(extra); }
-    state.docs = state.docs.filter(x => x.id!==d.id && x.id!==b.dataset.delDoc && (!extra || x.id!==extra.id));
+    state.docs = state.docs.filter(x => x.id!==d.id && x.id!==b.dataset.delDoc && (!extra || x.id!==extra.id)); stockDirty();
     saveState(); render();
   });
   // nastavenia

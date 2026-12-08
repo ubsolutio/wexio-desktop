@@ -57,6 +57,7 @@ const TOOLBAR_CSS = `
 @media print {
   #wxToolbar { display:none !important; }
   #printArea { display:block !important; margin:0 !important; padding:0 !important; box-shadow:none !important; max-width:none !important; }
+  html, :root { background:#fff !important; } /* v1.1.0beta: inak sa okolo listu tlačil sivý rám (#f4f5f7 z :root) */
   body { margin:6mm; background:#fff; }
 }
 `;
