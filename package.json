@@ -1,7 +1,7 @@
 {
   "name": "wexio-desktop",
   "productName": "wexio",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "wexio skladová evidencia – desktopová (offline) verzia pre Linux a Windows",
   "main": "main.js",
   "author": "predajna.ratten",
@@ -22,6 +22,7 @@
     "productName": "wexio",
     "files": [
       "main.js",
+      "preload.js",
       "server.js",
       "index.html",
       "build/icon.png"

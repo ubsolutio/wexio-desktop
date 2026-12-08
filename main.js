@@ -1,12 +1,114 @@
 // wexio-desktop – Electron main process (Linux/Windows)
 // Spustí lokálny backend (server.js) a otvorí okno s wexio.
+// v1.0.7: vlastný náhľad tlače – okno s náhľadom, tlač cez systémový dialóg, uloženie do PDF.
 'use strict';
-const { app, BrowserWindow, Menu, shell } = require('electron');
+const { app, BrowserWindow, Menu, shell, ipcMain, dialog } = require('electron');
 const path = require('path');
+const fs = require('fs');
 const server = require('./server');
 
 let mainWindow = null;
+let previewWindow = null;
 let port = 8599;
+
+// hook do appky: window.print() namiesto systémového dialógu bez náhľadu
+// pošle obsah #printArea do main procesu, ktorý zobrazí okno s náhľadom
+const PRINT_HOOK = `
+(function () {
+  if (window.__wexioPrintHooked) return; window.__wexioPrintHooked = true;
+  var orig = window.print ? window.print.bind(window) : null;
+  window.print = function () {
+    var sent = false;
+    try {
+      var pa = document.getElementById('printArea');
+      if (pa && pa.innerHTML.trim().length > 10 && window.wexioPrint) {
+        var styles = '';
+        var ss = document.querySelectorAll('style');
+        for (var i = 0; i < ss.length; i++) styles += ss[i].textContent + '\\n';
+        // dve kópie štýlov: originál (platí pri tlači) + print→screen (aby náhľad vyzeral ako tlač)
+        var converted = styles.replace(/@media\\s+print/g, '@media screen');
+        var html = '<!DOCTYPE html><html><head><meta charset="utf-8">'
+          + '<base href="' + location.origin + '/">'
+          + '<style>' + styles + '</style>'
+          + '<style>' + converted + '</style>'
+          + '</head><body><div id="printArea">' + pa.innerHTML + '</div></body></html>';
+        window.wexioPrint(html);
+        sent = true;
+      }
+    } catch (e) {}
+    if (!sent && orig) orig();
+  };
+})();
+`;
+
+const TOOLBAR_CSS = `
+#wxToolbar { position:fixed; top:0; left:0; right:0; z-index:99999; background:#1e3a5f; color:#fff;
+  font:600 14px system-ui,sans-serif; padding:10px 14px; box-shadow:0 2px 12px rgba(0,0,0,.35); }
+#wxToolbar .t { display:flex; justify-content:space-between; align-items:center; gap:16px; }
+#wxToolbar button { cursor:pointer; font:600 13px system-ui,sans-serif; border:none; border-radius:6px;
+  padding:7px 14px; margin-left:6px; background:#fff; color:#1e3a5f; }
+#wxToolbar button:hover { background:#e2e8f0; }
+#wxToolbar #wxPrint { background:#3b82f6; color:#fff; }
+@media screen {
+  #printArea { display:block !important; background:#fff; max-width:820px; margin:64px auto 24px;
+    padding:28px 32px; box-shadow:0 4px 24px rgba(0,0,0,.18); }
+  body { background:#eef2f7; }
+}
+@media print {
+  #wxToolbar { display:none !important; }
+  #printArea { display:block !important; margin:0 !important; padding:0 !important; box-shadow:none !important; max-width:none !important; }
+  body { margin:6mm; background:#fff; }
+}
+`;
+
+const TOOLBAR_HTML = `
+<div id="wxToolbar"><div class="t">
+  <span>👁 Náhľad tlače – wexio</span>
+  <div>
+    <button id="wxPrint" type="button">🖨️ Tlačiť</button>
+    <button id="wxPdf" type="button">💾 Uložiť PDF</button>
+    <button id="wxClose" type="button">✖ Zavrieť</button>
+  </div>
+</div></div>
+<script>
+(function(){
+  function a(x){ if (window.wxAction) window.wxAction(x); }
+  document.getElementById('wxPrint').onclick = function(){ a('print'); };
+  document.getElementById('wxPdf').onclick = function(){ a('pdf'); };
+  document.getElementById('wxClose').onclick = function(){ a('close'); };
+})();
+</script>
+`;
+
+function showPrintPreview(html) {
+  if (previewWindow) { try { previewWindow.close(); } catch (e) {} previewWindow = null; }
+  const doc = html
+    .replace('</head>', '<style>' + TOOLBAR_CSS + '</style></head>')
+    .replace('</body>', TOOLBAR_HTML + '</body>');
+  const tmp = path.join(app.getPath('userData'), 'print-preview.html');
+  try { fs.writeFileSync(tmp, doc, 'utf8'); } catch (e) { return; }
+  previewWindow = new BrowserWindow({
+    width: 920, height: 1020,
+    title: 'Náhľad tlače – wexio',
+    icon: path.join(__dirname, 'build', 'icon.png'),
+    autoHideMenuBar: true,
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true,
+      preload: path.join(__dirname, 'preload.js') }
+  });
+  previewWindow.loadFile(tmp);
+  previewWindow.on('closed', () => { previewWindow = null; });
+}
+
+async function savePdf(wc) {
+  try {
+    const buf = await wc.printToPDF({ printBackground: true });
+    const r = await dialog.showSaveDialog(BrowserWindow.fromWebContents(wc), {
+      title: 'Uložiť ako PDF', defaultPath: 'wexio-doklad.pdf',
+      filters: [{ name: 'PDF', extensions: ['pdf'] }]
+    });
+    if (r && !r.canceled && r.filePath) fs.writeFileSync(r.filePath, buf);
+  } catch (e) {}
+}
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -16,10 +118,14 @@ function createWindow() {
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: true
+      sandbox: true,
+      preload: path.join(__dirname, 'preload.js')
     }
   });
   mainWindow.loadURL('http://127.0.0.1:' + port + '/');
+  mainWindow.webContents.on('did-finish-load', () => {
+    mainWindow.webContents.executeJavaScript(PRINT_HOOK, true).catch(() => {});
+  });
   // externé odkazy (https://...) otváraj v systémovom prehliadači, nie v appke
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//.test(url)) { shell.openExternal(url); return { action: 'deny' }; }
@@ -27,6 +133,14 @@ function createWindow() {
   });
   mainWindow.on('closed', () => { mainWindow = null; });
 }
+
+ipcMain.on('wexio-print', (e, html) => { showPrintPreview(html); });
+ipcMain.on('wexio-preview', (e, action) => {
+  const wc = e.sender;
+  if (action === 'print') { wc.print({ silent: false, printBackground: true }); }
+  else if (action === 'pdf') { savePdf(wc); }
+  else if (action === 'close') { const w = BrowserWindow.fromWebContents(wc); if (w) w.close(); }
+});
 
 // jediná inštancia (zámok dát)
 const gotLock = app.requestSingleInstanceLock();
