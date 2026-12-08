@@ -1,5 +1,7 @@
 // wexio-desktop – lokálny backend nahradzujúci api.php (jednofirmový offline režim)
 // Zero-dependency: iba Node stdlib. Dáta: $WEXIO_DATA_DIR (default: ~/.local/share/wexio-desktop)
+// v1.1.0: save odpoveď obsahuje hlavičku X-Sklad-Rev (appka po uložení preberá novú verziu dát,
+//         inak si pri ďalšom uložení mylne myslí, že dáta zmenil iný používateľ = falošný 409 konflikt)
 'use strict';
 const http = require('http');
 const fs = require('fs');
@@ -34,12 +36,6 @@ function loadData() {
   } catch (e) { return null; }
 }
 
-function wrapState(stateObj) {
-  const raw = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
-  if (raw && typeof raw === 'object' && raw.__wexioDesktop === true) return raw;
-  return { __wexioDesktop: true, __rev: rev, state: stateObj }; // prvé ulozenie prebalí import
-}
-
 function saveData(body, clientRev, cb) {
   let stateObj = null;
   try { stateObj = JSON.parse(body); } catch (e) { return cb({ ok: false, error: 'bad json' }, 400); }
@@ -52,7 +48,7 @@ function saveData(body, clientRev, cb) {
   fs.writeFileSync(tmp, JSON.stringify(wrapped)); // atomický zápis cez tmp+rename
   fs.renameSync(tmp, DATA_FILE);
   dailyBackup();
-  cb({ ok: true, rev: rev });
+  cb({ ok: true, rev: rev }, 200, { 'X-Sklad-Rev': String(rev) }); // v1.1.0: appka čaká hlavičku
 }
 
 function dailyBackup() { // jedna záloha na deň (rovnaká filozofia ako online verzia)
@@ -93,9 +89,9 @@ function handleApi(req, res, urlObj, body) {
     case 'save': {
       const clientRev = req.headers['x-sklad-rev'];
       const msg = urlObj.searchParams.get('audit');
-      return saveData(body, clientRev === undefined ? null : clientRev, (obj, code) => {
+      return saveData(body, clientRev === undefined ? null : clientRev, (obj, code, extra) => {
         if (msg) audit(msg);
-        json(res, code || 200, obj);
+        json(res, code || 200, obj, extra);
       });
     }
     case 'backup': { // manuálne stiahnutie zálohy (apiBackupUrl)

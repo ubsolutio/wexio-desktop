@@ -110,6 +110,45 @@ async function savePdf(wc) {
   } catch (e) {}
 }
 
+// v1.1.0: Electron workaround – po natívnom dialógu (alert/confirm, napr. pri ukladaní
+// alebo konflikte) niekedy prestane pole prijímať klávesy, kým sa aplikácia nereštartuje.
+// Po zavretí dialógu vrátime fokus na pôvodne aktívny prvok a nútením blur+focus
+// "prebudieme" vstupné polia (textarea Poznámka, Odberateľ a pod.).
+const FOCUS_HOOK = `
+(function () {
+  if (window.__wexioFocusHooked) return; window.__wexioFocusHooked = true;
+  function refocus(el) {
+    try {
+      if (el && el.focus && el.tagName) {
+        el.blur();
+        el.focus();
+      } else {
+        var main = document.getElementById('main');
+        if (main) { main.focus && main.focus(); }
+      }
+    } catch (e) {}
+  }
+  function wrap(name) {
+    var orig = window[name];
+    if (typeof orig !== 'function') return;
+    window[name] = function () {
+      var ae = document.activeElement;
+      var r = orig.apply(this, arguments);
+      setTimeout(function () { refocus(ae); }, 60);
+      return r;
+    };
+  }
+  wrap('confirm'); wrap('alert');
+  // ked niekde zlyha input, jeden klik do body focus zachrani (event delegation)
+  document.addEventListener('mousedown', function (e) {
+    var t = e.target;
+    if (t && t.matches && t.matches('input, textarea')) {
+      try { if (document.activeElement !== t) { t.blur(); t.focus(); } } catch (err) {}
+    }
+  }, true);
+})();
+`;
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1400,
@@ -125,6 +164,7 @@ function createWindow() {
   mainWindow.loadURL('http://127.0.0.1:' + port + '/');
   mainWindow.webContents.on('did-finish-load', () => {
     mainWindow.webContents.executeJavaScript(PRINT_HOOK, true).catch(() => {});
+    mainWindow.webContents.executeJavaScript(FOCUS_HOOK, true).catch(() => {});
   });
   // externé odkazy (https://...) otváraj v systémovom prehliadači, nie v appke
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
