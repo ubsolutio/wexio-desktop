@@ -102,8 +102,9 @@ function showPrintPreview(html) {
 
 async function savePdf(wc) {
   try {
-    const buf = await wc.printToPDF({ printBackground: true, // v1.1.1beta: bez okrajov – PDF od okraja po okraj
-    margins: { top: 0, right: 0, bottom: 0, left: 0 } });
+    // v1.1.1: A4 (doteraz vychádzal US Letter!) + okraje ~10 mm – rovnaké ako tlač z webovej verzie
+    const buf = await wc.printToPDF({ printBackground: true, pageSize: 'A4',
+    margins: { top: 0.39, right: 0.39, bottom: 0.39, left: 0.39 } });
     const r = await dialog.showSaveDialog(BrowserWindow.fromWebContents(wc), {
       title: 'Uložiť ako PDF', defaultPath: 'wexio-doklad.pdf',
       filters: [{ name: 'PDF', extensions: ['pdf'] }]
@@ -179,8 +180,8 @@ function createWindow() {
 ipcMain.on('wexio-print', (e, html) => { showPrintPreview(html); });
 ipcMain.on('wexio-preview', (e, action) => {
   const wc = e.sender;
-  if (action === 'print') { wc.print({ silent: false, printBackground: true, // v1.1.1beta: bez okrajov
-        margins: { marginType: 'none' } }); }
+  if (action === 'print') { wc.print({ silent: false, printBackground: true, // v1.1.1: A4 + okraje ako web
+        pageSize: 'A4', margins: { marginType: 'custom', top: 38, right: 38, bottom: 38, left: 38 } }); }
   else if (action === 'pdf') { savePdf(wc); }
   else if (action === 'close') { const w = BrowserWindow.fromWebContents(wc); if (w) w.close(); }
 });
