@@ -20,9 +20,75 @@ document.addEventListener('DOMContentLoaded', function () {
   var st = document.createElement('style');
   st.textContent = ''
     + '#planBtn, #logoutBtn, #accessUntil { display:none !important; }'
-    + '.card:has(#apiKeyList), .card:has(#akCreate), .card:has(#gdcConnectBtn), .card:has(#gdcDisconnectBtn), .card:has(#gdcBackupBtn), .card:has(#gdConnectBtn), .card:has(#gdBackupBtn), .card:has(#pwChangeBtn) { display:none !important; }';
+    + '.card:has(#apiKeyList), .card:has(#akCreate), .card:has(#gdcConnectBtn), .card:has(#gdcDisconnectBtn), .card:has(#gdcBackupBtn), .card:has(#gdConnectBtn), .card:has(#gdBackupBtn), .card:has(#pwChangeBtn),'
+    + ' .card:has(#ggMeStatus), .card:has(#ggMeUnlink), .card:has(#e2eeOnBtn), .card:has(#e2eeOffBtn), .card:has(#e2eeSeedBtn), .card:has(#e2eePwBtn) { display:none !important; }';
   document.head.appendChild(st);
 });
+// v1.1.1beta: pruh s aktualizaciou sa nikdy netlaci
+var st2 = document.createElement('style');
+st2.textContent = '@media print { #wxUpdateBar { display:none !important; } }';
+document.head.appendChild(st2);
+</script>
+<script>
+// ====== wexio-desktop v1.1.1beta: kontrola aktualizacii ======
+// Kazdych 24 h sa zpyta GitHub API na vydania repa wexio-desktop. Ak existuje NOVŠIA
+// STABILNA verzia (tag vY.Y.Y, nie pre-release/draft), hore sa zobrazi pruh s odkazom
+// na stiahnutie. Odskrtnutie sa zapamata az do dalsej novej verzie. Offline = ticho.
+(function () {
+  var VER = '1.1.1-beta.1'; // desktop verzia – pri kazdom vydani aktualizovat (rovnako ako package.json)
+  var REPO = 'ubsolutio/wexio-desktop';
+  var LS_AT = 'wxUpdateCheckAt', LS_DISM = 'wxUpdateDismissed';
+  function parseTag(t) { var m = /^v(\d+)\.(\d+)\.(\d+)$/.exec(String(t || '')); return m ? [+m[1], +m[2], +m[3]] : null; }
+  function parseVer(v) { var m = /^(\d+)\.(\d+)\.(\d+)/.exec(v); return m ? [+m[1], +m[2], +m[3]] : [0, 0, 0]; }
+  function isNewer(a, b) { for (var i = 0; i < 3; i++) { if (a[i] !== b[i]) return a[i] > b[i]; } return false; }
+  function showBar(tag, url) {
+    try { if (localStorage.getItem(LS_DISM) === tag) return; } catch (e) {}
+    var bar = document.createElement('div');
+    bar.id = 'wxUpdateBar';
+    bar.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99998;'
+      + 'background:#1e3a5f;color:#fff;padding:10px 16px;border-radius:10px;'
+      + 'box-shadow:0 6px 24px rgba(0,0,0,.35);font:600 13.5px system-ui,sans-serif;'
+      + 'display:flex;align-items:center;gap:12px;max-width:92%';
+    var txt = document.createElement('span');
+    txt.textContent = '\u2b07\ufe0f Je vonku nov\u00e1 verzia ' + tag + ' \u2013 odpor\u00fa\u010dame stiahnu\u0165.';
+    var bGet = document.createElement('button');
+    bGet.textContent = 'Stiahnu\u0165';
+    bGet.style.cssText = 'cursor:pointer;border:none;border-radius:6px;padding:7px 14px;font:600 13px system-ui,sans-serif;background:#3b82f6;color:#fff';
+    bGet.onclick = function () { window.open(url, '_blank'); };
+    var bNo = document.createElement('button');
+    bNo.textContent = '\u2716';
+    bNo.title = 'T\u00e1to verzia ma nezauj\u00edma';
+    bNo.style.cssText = 'cursor:pointer;border:none;background:transparent;color:#fff;font:600 15px system-ui,sans-serif;padding:4px';
+    bNo.onclick = function () { try { localStorage.setItem(LS_DISM, tag); } catch (e) {} bar.remove(); };
+    bar.appendChild(txt); bar.appendChild(bGet); bar.appendChild(bNo);
+    document.body.appendChild(bar);
+  }
+  function check() {
+    try {
+      var at = Number(localStorage.getItem(LS_AT) || 0);
+      if (Date.now() - at < 864e5) return;
+      localStorage.setItem(LS_AT, String(Date.now()));
+    } catch (e) {}
+    fetch('https://api.github.com/repos/' + REPO + '/releases?per_page=100', { headers: { Accept: 'application/vnd.github+json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (list) {
+        if (!list || !list.forEach) return;
+        var best = null, bestV = null;
+        list.forEach(function (rel) {
+          if (rel.draft || rel.prerelease) return; // len stabilne vydania, betu neponukame
+          var v = parseTag(rel.tag_name);
+          if (!v) return;
+          if (!bestV || isNewer(v, bestV)) { bestV = v; best = rel; }
+        });
+        if (best && isNewer(bestV, parseVer(VER))) {
+          showBar(best.tag_name, best.html_url || ('https://github.com/' + REPO + '/releases/latest'));
+        }
+      })
+      .catch(function () {}); // offline / zablokovany pristup = nic sa nezobrazi
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', check);
+  else setTimeout(check, 1500);
+})();
 </script>
 <script>
 // ====== wexio-desktop v1.0.10: vlastna napoveda pre polia s "list" (datalist) ======
@@ -156,7 +222,7 @@ document.addEventListener('DOMContentLoaded', function () {
     body > div[id$="Overlay"], body > div[style*="position:fixed"][style*="inset:0"] { display:none !important; }
     #printArea { display:block !important; }
     /* päta výdajky (v1.14.001): vždy úplne dole, na každej vytlačenej strane */
-    #printArea .docFooter { position: fixed; bottom: 5mm; left: 15mm; right: 15mm; }
+    #printArea .docFooter { position: fixed; bottom: 2mm; left: 0; right: 0; } /* v1.1.1beta: od okraja po okraj */
   }
   /* ====== Témy vzhľadu: A = Clean Light, B = Dark Pro (pôvodná = bez atribútu) ====== */
   /* --- Variant A · Clean Light --- */

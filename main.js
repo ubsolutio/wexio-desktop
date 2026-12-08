@@ -58,7 +58,7 @@ const TOOLBAR_CSS = `
   #wxToolbar { display:none !important; }
   #printArea { display:block !important; margin:0 !important; padding:0 !important; box-shadow:none !important; max-width:none !important; }
   html, :root { background:#fff !important; } /* v1.1.0beta: inak sa okolo listu tlačil sivý rám (#f4f5f7 z :root) */
-  body { margin:6mm; background:#fff; }
+  body { margin:0; background:#fff; } /* v1.1.1beta: obsah od okraja po okraj */
 }
 `;
 
@@ -102,7 +102,8 @@ function showPrintPreview(html) {
 
 async function savePdf(wc) {
   try {
-    const buf = await wc.printToPDF({ printBackground: true });
+    const buf = await wc.printToPDF({ printBackground: true, // v1.1.1beta: bez okrajov – PDF od okraja po okraj
+    margins: { top: 0, right: 0, bottom: 0, left: 0 } });
     const r = await dialog.showSaveDialog(BrowserWindow.fromWebContents(wc), {
       title: 'Uložiť ako PDF', defaultPath: 'wexio-doklad.pdf',
       filters: [{ name: 'PDF', extensions: ['pdf'] }]
@@ -178,7 +179,8 @@ function createWindow() {
 ipcMain.on('wexio-print', (e, html) => { showPrintPreview(html); });
 ipcMain.on('wexio-preview', (e, action) => {
   const wc = e.sender;
-  if (action === 'print') { wc.print({ silent: false, printBackground: true }); }
+  if (action === 'print') { wc.print({ silent: false, printBackground: true, // v1.1.1beta: bez okrajov
+        margins: { marginType: 'none' } }); }
   else if (action === 'pdf') { savePdf(wc); }
   else if (action === 'close') { const w = BrowserWindow.fromWebContents(wc); if (w) w.close(); }
 });
