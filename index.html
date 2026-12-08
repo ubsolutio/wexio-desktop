@@ -15,6 +15,61 @@ try {
   if (!localStorage.getItem('wexioConsent')) localStorage.setItem('wexioConsent', JSON.stringify({necessary:true, stats:false, ts:new Date().toISOString()}));
 } catch(e) {}
 </script>
+<script>
+// ====== wexio-desktop v1.0.10: vlastna napoveda pre polia s "list" (datalist) ======
+// Electron nespолahlivo zobrazi <datalist> a moze blokovat pisanie do pola
+// (odberatel vo vydajkach/cenovych ponukach). V desktop verzii nahradzame
+// nativny datalist vlastnou napovedou – volny text ide pisat vzdy.
+(function () {
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function attach(input) {
+    if (input.__wxAuto) return;
+    var listId = input.getAttribute('list');
+    input.removeAttribute('list');
+    input.__wxAuto = true;
+    var box = document.createElement('div');
+    box.style.cssText = 'display:none;position:absolute;z-index:99999;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 10px 30px rgba(15,23,42,.22);max-height:220px;overflow:auto;font:13px system-ui,sans-serif';
+    document.body.appendChild(box);
+    function options() {
+      var dl = document.getElementById(listId);
+      if (!dl) return [];
+      return Array.prototype.slice.call(dl.options).map(function (o) { return o.value || o.text; });
+    }
+    function hide() { box.style.display = 'none'; }
+    function show() {
+      var v = input.value.trim().toLowerCase();
+      var all = options();
+      var list = (!v ? all : all.filter(function (o) { return o.toLowerCase().indexOf(v) !== -1; })).slice(0, 30);
+      if (!list.length) return hide();
+      box.innerHTML = list.map(function (o) { return '<div style="padding:7px 12px;cursor:pointer">' + esc(o) + '</div>'; }).join('');
+      Array.prototype.forEach.call(box.children, function (d) {
+        d.onmousedown = function (ev) {
+          ev.preventDefault();
+          input.value = d.textContent;
+          hide();
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        };
+      });
+      var r = input.getBoundingClientRect();
+      box.style.left = Math.max(8, r.left) + 'px';
+      box.style.top = (r.bottom + (window.scrollY || 0) + 2) + 'px';
+      box.style.minWidth = Math.max(180, r.width) + 'px';
+      box.style.display = 'block';
+    }
+    input.addEventListener('focus', show);
+    input.addEventListener('input', show);
+    input.addEventListener('blur', function () { setTimeout(hide, 180); });
+    input.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
+  }
+  function scan() { Array.prototype.forEach.call(document.querySelectorAll('input[list]'), attach); }
+  function boot() {
+    scan();
+    new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Skladová evidencia</title>
