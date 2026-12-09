@@ -35,7 +35,7 @@ document.head.appendChild(st2);
 // STABILNA verzia (tag vY.Y.Y, nie pre-release/draft), hore sa zobrazi pruh s odkazom
 // na stiahnutie. Odskrtnutie sa zapamata az do dalsej novej verzie. Offline = ticho.
 (function () {
-  var VER = '1.1.1'; // desktop verzia – pri kazdom vydani aktualizovat (rovnako ako package.json)
+  var VER = '1.1.2'; // desktop verzia – pri kazdom vydani aktualizovat (rovnako ako package.json)
   var REPO = 'ubsolutio/wexio-desktop';
   var LS_AT = 'wxUpdateCheckAt', LS_DISM = 'wxUpdateDismissed';
   function parseTag(t) { var m = /^v(\d+)\.(\d+)\.(\d+)$/.exec(String(t || '')); return m ? [+m[1], +m[2], +m[3]] : null; }
@@ -186,6 +186,53 @@ document.head.appendChild(st2);
   .card { background:#fff; border:1px solid #d7dce1; border-radius:5px; padding:6px 8px; margin-bottom:8px; }
   .card h2 { margin:0 0 4px; font-size:13px; }
   .line { display:flex; gap:4px; align-items:center; margin-bottom:2px; flex-wrap:nowrap; overflow-x:auto; }
+  /* v1.35.000/001: nove okno dokladu (Variant 3) */
+  #docFormOverlay.wxd-ov { position:fixed; inset:0; background:#fff; z-index:999; display:grid;
+    grid-template-columns:minmax(0,1fr) 380px; grid-template-rows:56px minmax(0,1fr) 52px;
+    grid-template-areas:"top top" "main side" "foot side"; }
+  #docFormOverlay .wxd-top { grid-area:top; background:linear-gradient(135deg,#1e3a5f,#2b4f8a); color:#fff; display:flex; align-items:center; gap:12px; padding:0 18px; }
+  #docFormOverlay .wxd-top h2 { font-size:16px; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #docFormOverlay .wxd-chip { background:rgba(255,255,255,.16); border-radius:999px; padding:3px 12px; font-size:12px; font-weight:700; white-space:nowrap; }
+  #docFormOverlay .wxd-type { background:rgba(255,255,255,.14); color:#fff; border:1px solid rgba(255,255,255,.3); border-radius:8px; padding:6px 8px; font:600 13px system-ui,sans-serif; max-width:190px; }
+  #docFormOverlay .wxd-type option { color:#111; }
+  #docFormOverlay .wxd-ref { background:rgba(255,255,255,.14); color:#fff; border:1px solid rgba(255,255,255,.3); border-radius:8px; padding:6px 10px; width:140px; font:600 13px system-ui,sans-serif; }
+  #docFormOverlay .wxd-x { margin-left:auto; cursor:pointer; background:rgba(255,255,255,.14); color:#fff; border:none; border-radius:8px; padding:7px 12px; font:600 13px system-ui,sans-serif; white-space:nowrap; }
+  #docFormOverlay .wxd-x:hover { background:rgba(255,255,255,.26); }
+  #docFormOverlay .wxd-main { grid-area:main; overflow:auto; padding:18px 20px 10px; background:#fafbfc; }
+  #docFormOverlay .wxd-steps { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+  #docFormOverlay .wxd-step { flex:1; min-width:210px; background:#fff; border:1px solid #e4e9f0; border-radius:12px; padding:10px 14px; }
+  #docFormOverlay .wxd-step:focus-within { border-color:#3b5bdb; box-shadow:0 2px 10px rgba(59,91,219,.12); }
+  #docFormOverlay .wxd-step .k { font-size:10.5px; font-weight:800; letter-spacing:.8px; text-transform:uppercase; color:#3b5bdb; margin-bottom:7px; }
+  #docFormOverlay .wxd-step .v { display:flex; gap:8px; align-items:center; }
+  #docFormOverlay .wxd-step input, #docFormOverlay .wxd-step textarea { border:1px solid transparent; background:transparent; font-weight:600; padding:2px 0; width:100%; resize:vertical; }
+  #docFormOverlay .wxd-step input:focus, #docFormOverlay .wxd-step textarea:focus { outline:none; }
+  #docFormOverlay .wxd-step-note { flex:2.2; }
+  #docFormOverlay .wxd-fak { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; background:#f6faff; border:1px solid #cfd9e8; border-radius:12px; padding:10px 14px; margin-bottom:14px; }
+  #docFormOverlay .wxd-fak .field { margin:0; }
+  #docFormOverlay .wxd-lines { background:#fff; border:1px solid #e4e9f0; border-radius:12px; padding:10px 12px; margin-bottom:10px; }
+  #docFormOverlay .wxd-lines input[data-line="name"] { font-weight:700; font-size:15px; }
+  #docFormOverlay .wxd-lines .line { margin-bottom:4px; }
+  #docFormOverlay .wxd-foot { grid-area:foot; display:flex; align-items:center; gap:12px; padding:0 20px; border-top:1px solid #e5e7eb; background:#fff; font-size:12px; }
+  #docFormOverlay .wxd-side { grid-area:side; background:#0f2540; color:#fff; padding:18px 16px; overflow:auto; }
+  #docFormOverlay .wxd-side h3 { font-size:11.5px; font-weight:800; text-transform:uppercase; letter-spacing:1.2px; color:#8fa8c7; margin:0 0 10px; }
+  #docFormOverlay .wxd-side #liveTotals { background:transparent !important; padding:0 !important; }
+  #docFormOverlay .wxd-tot { display:flex; flex-direction:column; }
+  #docFormOverlay .wxd-tot .wtt { display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:6px 2px; border-bottom:1px solid rgba(255,255,255,.12); }
+  #docFormOverlay .wxd-tot .wtt .tl { color:#9fb6d4; font-size:12px; }
+  #docFormOverlay .wxd-tot .wtt > span:last-child { font-weight:700; font-size:14px; white-space:nowrap; color:#fff; }
+  #docFormOverlay .wxd-tot .wtt.big { background:rgba(255,255,255,.09); border-bottom:0; border-radius:10px; padding:9px 10px; margin-top:6px; }
+  #docFormOverlay .wxd-tot .wtt.big > span:last-child { font-size:20px; }
+  #docFormOverlay .wxd-tot .wtt > span:last-child.muted { color:#8fa8c7; }
+  #docFormOverlay .wxd-tot .wtt > span:last-child.ok { color:#86efac; }
+  #docFormOverlay .wxd-tot .wtt > span:last-child.bad { color:#fca5a5; }
+  #docFormOverlay .wxd-side .muted { color:#8fa8c7 !important; }
+  #docFormOverlay .wxd-side .ok { color:#86efac !important; }
+  #docFormOverlay .wxd-side .bad { color:#fca5a5 !important; }
+  #docFormOverlay .wxd-side hr { border-top:1px solid rgba(255,255,255,.18) !important; }
+  #docFormOverlay .wxd-save { width:100%; margin-top:14px; font-size:15px; padding:12px; }
+  #docFormOverlay .wxd-xbtn { width:100%; margin-top:8px; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2); color:#fff; }
+  @media (max-width:900px){ #docFormOverlay.wxd-ov { grid-template-columns:1fr; grid-template-rows:56px minmax(0,1fr) auto auto; grid-template-areas:"top" "main" "foot" "side"; } }
+
   .line input, .line select { font-size:12px; padding:1px 3px; }
   .line input, .line select { width:auto; min-width:90px; }
   .line .grow { flex:1; min-width:240px; }
@@ -2180,7 +2227,7 @@ var qrcode = function() {
 // ====== Dátový model ======
 // state = { dph: 23, items: [{id, name, unit, salePrice}], docs: [{id, type:'P'|'V', date, partner, ref, lines:[{itemId, qty, price}]}] }
 // Sklad: qty a vážená priemerná nákupná cena sa počíta z dokladov (príjemky pridávajú, výdajky odoberajú).
-const APP_VERSION = 'v1.32.002'; // v1 = rok 2026; druhý pár = funkčné zmeny; tretí = opravy chýb
+const APP_VERSION = 'v1.35.001'; // v1 = rok 2026; druhý pár = funkčné zmeny; tretí = opravy chýb
 let state = { dph: 23, dphRates: [0,5,10,19,20,23], items: [], docs: [], partners: [], company: {}, companyLogo: '', trash: {items: [], docs: [], partners: []}, alertMargin: 20, closedYears: [], dopravaOn: false, transport: [] };
 // zoznam sadzieb DPH (ide pridať/odobrať v Nastaveniach – ak sa sadzba v minulosti/zákone zmení)
 const dphRatesList = () => (Array.isArray(state.dphRates) && state.dphRates.length ? state.dphRates.filter(r => typeof r === 'number' && r >= 0 && r <= 100) : [0,5,10,19,20,23]);
@@ -2286,7 +2333,7 @@ const I18N = {
   'Poznámka':'Note','Vymazané':'Deleted','Počet na strane':'Per page','Stav k dátumu':'Status at date',
   'Služba':'Service','🛠 Služba':'🛠 Service','Vyhľadávanie (názov)':'Search (name)',
   'Názov / obchodné meno *':'Name / company name *',
-  '(dvojklik na riadok = vložiť do dokladu)':'(double-click a row = insert into document)',
+  '(klik na riadok = vložiť do dokladu)':'(single click a row = insert into document)',
   // tlačidlá
   'Uložiť':'Save','Uložiť zmeny':'Save changes','Uložiť DPH':'Save VAT','Uložiť práh':'Save threshold',
   'Uložiť údaje firmy':'Save company details','Vymazať':'Delete','Vymazať všetky dáta':'Delete all data',
@@ -3053,7 +3100,7 @@ function updateTotals() {
   const set = (sel, txt, cls) => { const x = el.querySelector(sel); if (x) { x.textContent = txt; if (cls!==undefined) x.className = cls; } };
   set('[data-t="sum"]', fmt(totSum) + ' €');
   if (vatOn()) {
-    set('[data-t="dph"]', '+ ' + fmt(totVat - totSum) + ' € DPH');
+    set('[data-t="dph"]', fmt(totVat - totSum) + ' €'); // v1.35.001: popiska je v paneli
     set('[data-t="vat"]', fmt(totVat) + ' €');
   }
   // v1.24.000: automatické zaškrtnutie poznámky o prenose daňovej povinnosti, keď faktúra obsahuje riadok s 0 % DPH (pokiaľ ju používateľ neručne odškrtol)
@@ -3067,8 +3114,9 @@ function updateTotals() {
     const totQty = filledStock.reduce((t,l)=> t + num(l.qty), 0);
     const avgBuy = filledStock.reduce((t,l)=> { const s = stock[l.itemId]||{avgPrice:0}; return t + num(l.qty)*s.avgPrice; }, 0);
     const lastBuy = filledStock.reduce((t,l)=> { const s = stock[l.itemId]||{lastPrice:0}; return t + num(l.qty)*s.lastPrice; }, 0);
-    set('[data-t="avg"]', '⌀ ' + fmt(totQty>0?avgBuy/totQty:0,4));
-    set('[data-t="last"]', '↧ ' + fmt(totQty>0?lastBuy/totQty:0,4));
+    set('[data-t="avg"]', fmt(totQty>0?avgBuy/totQty:0,4) + ' €');
+    set('[data-t="last"]', fmt(totQty>0?lastBuy/totQty:0,4) + ' €');
+    set('[data-t="buy"]', fmt(avgBuy) + ' €'); // v1.35.001: nákup celkom
     const marEur = totSum - avgBuy; // marža z celej tržby vrátane služieb (v1.21.001)
     set('[data-t="margeur"]', fmt(marEur) + ' €', marEur>=0 ? 'ok' : 'bad');
     if (totSum > 0 && (draftType === 'V' || draftType === 'C' || draftType === 'F') && avgBuy > 0) {
@@ -3460,47 +3508,56 @@ function renderDocs(section = 'pohyby') {
   const avgBuy = filledStock.reduce((t,l)=> { const s = stockF[l.itemId]||{avgPrice:0}; return t + (Number(l.qty)||0)*s.avgPrice; }, 0);
   const lastBuy = filledStock.reduce((t,l)=> { const s = stockF[l.itemId]||{lastPrice:0}; return t + (Number(l.qty)||0)*s.lastPrice; }, 0);
   const totMargin = totSum > 0 && (type==='V'||type==='C'||type==='F') && avgBuy > 0 ? ((totSum - avgBuy)/avgBuy*100) : null; // marža z celej tržby vrátane služieb (v1.21.001)
+  // v1.35.001: súčty v tmavom paneli ako prehľadné riadky s popiskami
+  const totWeight = filledStock.reduce((t,l)=>{const it3=itemById(l.itemId); return t + (Number(l.qty)||0)*(Number(it3?.weight)||0);},0);
+  const isSellDoc = (type==='V'||type==='C'||type==='F');
+  const tt = (tl, dat, val, cls='', big=false) => `<div class="wtt${big?' big':''}"><span class="tl">${tl}</span><span ${dat?`data-t="${dat}"`:''} ${cls?`class="${cls}"`:''}>${val}</span></div>`;
+  const totMarEur = totSum - avgBuy;
   const totalsBlock = `
     ${datalist}
-    <hr style="border:0;border-top:2px solid #8aa4b8;margin:4px 0">
-    <div class="line" id="liveTotals" style="font-weight:600;background:#eef1f5;padding:4px 6px;border-radius:4px">
-      <span class="grow">Súčet (${filled.length} riadkov) · <span data-t="weight">${fmt(filledStock.reduce((t,l)=>{const it3=itemById(l.itemId); return t + (Number(l.qty)||0)*(Number(it3?.weight)||0);},0),2)} kg</span></span>
-      <span style="width:82px;text-align:right" data-t="sum">${fmt(totSum)} €</span>
-      ${vatOn() ? `<span style="width:74px;text-align:right" data-t="dph">+ ${fmt(totDph)} € DPH</span>
-      <span style="width:88px;text-align:right" data-t="vat">${fmt(totVat)} €</span>` : ''}
-      ${((type==='V'||type==='C'||type==='F')) ? `
-      <span style="width:84px;text-align:right" data-t="avg">⌀ ${fmt(totQty>0?avgBuy/totQty:0,4)}</span>
-      <span style="width:84px;text-align:right" data-t="last">↧ ${fmt(totQty>0?lastBuy/totQty:0,4)}</span>
-      <span style="width:78px;text-align:right" data-t="margeur" class="${(totSum-avgBuy)===0?'muted':((totSum-avgBuy)>=0?'ok':'bad')}">${fmt(totSum-avgBuy)} €</span>
-      <span style="width:60px;text-align:right" data-t="margin" class="${totMargin===null?'muted':(totMargin>=0?'ok':'bad')}">${totMargin===null?'–':fmt(totMargin,1)+' %'}</span>` : ''}
+    <div id="liveTotals" class="wxd-tot">
+      ${tt('Vyplnené riadky', null, String(filled.length))}
+      ${tt('Súčet' + (vatOn() ? ' bez DPH' : ' (celkom)'), 'sum', fmt(totSum) + ' €')}
+      ${vatOn() ? tt('DPH', 'dph', fmt(totDph) + ' €') : ''}
+      ${vatOn() ? tt('Spolu s DPH', 'vat', fmt(totVat) + ' €', '', true) : ''}
+      ${tt('Hmotnosť dokladu', 'weight', fmt(totWeight,2) + ' kg')}
+      ${isSellDoc ? tt('⌀ Priemerná nákupná cena / MJ', 'avg', fmt(totQty>0?avgBuy/totQty:0,4) + ' €')
+        + tt('↧ Posledná nákupná cena / MJ', 'last', fmt(totQty>0?lastBuy/totQty:0,4) + ' €')
+        + tt('Nákup celkom (⌀ cena)', 'buy', fmt(avgBuy) + ' €')
+        + tt('Marža (tržba − nákup)', 'margeur', fmt(totMarEur) + ' €', (totMarEur)===0?'muted':(totMarEur>=0?'ok':'bad'))
+        + tt('Marža (%)', 'margin', totMargin===null?'–':fmt(totMargin,1)+' %', totMargin===null?'muted':(totMargin>=0?'ok':'bad')) : ''}
     </div>
-    ${((type==='V'||type==='C'||type==='F')) ? '<p class="muted" style="margin:4px 0">⌀ = priemerná skladová (nákupná) cena · ↧ = posledná nákupná cena · % = prirážka k nákupu · „sklad → po" = stav po započítaní množstva v riadku</p>' : ''}`;
+    ${isSellDoc ? '<p class="muted" style="margin:8px 0 0;font-size:11px;line-height:1.5">⌀ / ↧ = nákupné ceny skladových kariet (bez služieb) · Marža = tržba − nákupná cena</p>' : ''}`;
   if (!draftLines.length && !editing) resetDraftLines(10);
   const dth = (key, label) => `<th style="cursor:pointer" data-docsort="${key}">${label}${docSortBy===key ? (docSortDir===1?' ▲':' ▼') : ' ⇅'}</th>`;
+  const formTitle = editing ? 'Upraviť doklad' : (type==='P' ? '⬇ Príjemka tovaru' : type==='C' ? '📋 Cenová ponuka' : type==='F' ? '🧾 Faktúra' : type==='FI' ? '📥 Prijatá faktúra (záväzok)' : type==='M' ? '🔻 Manko' : type==='R' ? '🔺 Prebytok' : '⬆ Výdajka tovaru');
+  const partnerLbl = (type==='P'||type==='R'||type==='FI') ? 'Dodávateľ' : ((type==='C'||type==='F') ? 'Odberateľ' : 'Odberateľ / dôvod');
+  const typeIcon = {P:'⬇',V:'⬆',M:'🔻',R:'🔺',C:'📋',F:'🧾',FI:'📥'}[type] || '⬆';
   const formCard = `
-  <div class="card">
-    <h2 style="margin-top:0">${editing ? 'Upraviť doklad' : (type==='P' ? '⬇ Príjemka tovaru' : type==='C' ? '📋 Cenová ponuka' : type==='F' ? '🧾 Faktúra' : type==='FI' ? '📥 Prijatá faktúra (záväzok)' : type==='M' ? '🔻 Manko' : type==='R' ? '🔺 Prebytok' : '⬆ Výdajka tovaru')}</h2>
-    <div class="row">
-      <div class="field"><label>Typ dokladu</label>
-        <select id="docType">
-          <option value="P" ${type==='P'?'selected':''}>⬇ Príjemka</option>
-          <option value="V" ${type==='V'?'selected':''}>⬆ Výdajka</option>
-          <option value="M" ${type==='M'?'selected':''}>🔻 Manko</option>
-          <option value="R" ${type==='R'?'selected':''}>🔺 Prebytok</option>
-          <option value="C" ${type==='C'?'selected':''}>📋 Cenová ponuka</option>
-          <option value="F" ${type==='F'?'selected':''}>🧾 Faktúra</option>
-          <option value="FI" ${type==='FI'?'selected':''}>📥 Prijatá faktúra</option>
-        </select>
-      </div>
-      <div class="field"><label>${type==='F'||type==='FI' ? 'Dátum vystavenia' : 'Dátum'}</label><input type="date" id="docDate" value="${editing?.date || todayISO()}"></div>
-      <div class="field"><label>Čas</label><input type="time" id="docTime" step="1" value="${editing?.time || new Date().toTimeString().slice(0,8)}"></div>
-      <div class="field"><label>${type==='F'||type==='FI' ? 'Číslo faktúry' : 'Číslo dokladu'}</label><input id="docRef" size="10" value="${type==='FI' ? esc(editing?.ref||'') : esc(editing?.ref||autoRef(type))}" placeholder="${type==='FI' ? 'číslo od dodávateľa' : ''}"></div>
-      <div class="field"><label>${type==='P'||type==='R'||type==='FI'?'Dodávateľ':((type==='C'||type==='F')?'Odberateľ':'Odberateľ / dôvod')}</label><div style="display:flex;gap:4px">
-        <input id="docPartner" list="partnersList" style="min-width:180px" value="${esc(draftPartner || (!editing && type==='M' ? 'Manko' : (!editing && type==='R' ? 'Prebytok' : '')))}">
-        <button class="btn sec" type="button" id="partnerPick" title="Vybrať partnera zo zoznamu">👤</button>
-      </div></div>
+  <div class="wxd-top">
+    <span class="wxd-chip">${typeIcon} ${esc(type)}</span>
+    <h2>${formTitle}</h2>
+    <select id="docType" class="wxd-type" title="Typ dokladu">
+      <option value="P" ${type==='P'?'selected':''}>⬇ Príjemka</option>
+      <option value="V" ${type==='V'?'selected':''}>⬆ Výdajka</option>
+      <option value="M" ${type==='M'?'selected':''}>🔻 Manko</option>
+      <option value="R" ${type==='R'?'selected':''}>🔺 Prebytok</option>
+      <option value="C" ${type==='C'?'selected':''}>📋 Cenová ponuka</option>
+      <option value="F" ${type==='F'?'selected':''}>🧾 Faktúra</option>
+      <option value="FI" ${type==='FI'?'selected':''}>📥 Prijatá faktúra</option>
+    </select>
+    <input id="docRef" class="wxd-ref" size="10" value="${type==='FI' ? esc(editing?.ref||'') : esc(editing?.ref||autoRef(type))}" placeholder="${type==='FI' ? 'číslo od dodávateľa' : 'číslo dokladu'}" title="${type==='F'||type==='FI' ? 'Číslo faktúry' : 'Číslo dokladu'}">
+    <button class="wxd-x" type="button" id="docFormClose">✖ Zavrieť</button>
+  </div>
+  <div class="wxd-main">
+    <div class="wxd-steps">
+      <div class="wxd-step"><div class="k">1 · ${type==='F'||type==='FI' ? 'Dátum vystavenia' : 'Dátum'} a čas</div>
+        <div class="v"><input type="date" id="docDate" value="${editing?.date || todayISO()}"><input type="time" id="docTime" step="1" value="${editing?.time || new Date().toTimeString().slice(0,8)}"></div></div>
+      <div class="wxd-step"><div class="k">2 · ${partnerLbl}</div>
+        <div class="v"><input id="docPartner" list="partnersList" value="${esc(draftPartner || (!editing && type==='M' ? 'Manko' : (!editing && type==='R' ? 'Prebytok' : '')))}" placeholder="začni písať…"><button class="btn sec" type="button" id="partnerPick" title="Vybrať partnera zo zoznamu">👤</button></div></div>
+      <div class="wxd-step wxd-step-note"><div class="k">3 · Poznámka (vytlačí sa na doklade)</div><textarea id="docNote" rows="1" placeholder="Dopíš poznámku…">${esc(draftNote)}</textarea></div>
     </div>
-    ${(type==='F'||type==='FI') ? `<div class="row" style="background:#f6faff;border:1px solid #cfd9e8;border-radius:6px;padding:6px 8px">
+    ${(type==='F'||type==='FI') ? `<div class="wxd-fak">
       <div class="field"><label>Dátum dodania (DUZP)</label><input type="date" id="docDeliv" value="${draftDeliv || todayISO()}"></div>
       <div class="field"><label>Splatná do</label><input type="date" id="docDue" value="${draftDue || addDaysISO(todayISO(), 14)}"></div>
       <div class="field"><label>Variabilný symbol</label><input id="docVs" size="12" value="${esc(draftVs)}" placeholder="automaticky číslo faktúry"></div>
@@ -3509,14 +3566,15 @@ function renderDocs(section = 'pohyby') {
       ${(vatOn() && type==='F') ? `<div class="field" style="justify-content:flex-end"><label style="display:flex;gap:5px;align-items:center" title="Poznámka o prenesení daňovej povinnosti (§ 69 ods. 12 zákona 222/2004). Zaškrtne sa automaticky, keď nejaký riadok má 0 % DPH – ručne ju možno zapnúť alebo vypnúť."><input type="checkbox" id="fakInvRev" ${(draftInvRev === null ? draftHasZeroVat() : draftInvRev) ? 'checked':''}> ⚠ Poznámka o prenose daňovej povinnosti</label></div>` : ''}
     </div>` : ''}
     <datalist id="partnersList">${state.partners.map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist>
-    ${lineRows}
+    <div class="wxd-lines">${lineRows}</div>
+    <button class="btn sec" id="addLine" style="width:100%;font-weight:700;padding:10px">+ Pridať riadok</button>
+  </div>
+  <div class="wxd-foot"><span class="muted">S: = stav skladu po započítaní riadku · 🔍 = vybrať zo skladu · ⇄ = pohyby položky</span></div>
+  <div class="wxd-side">
+    <h3>Súčty dokladu</h3>
     ${totalsBlock}
-    <div class="field" style="margin:8px 0 0"><label>Poznámka (vytlačí sa na doklade, vidno ju aj v pohyboch na sklade)</label><textarea id="docNote" rows="2" style="width:100%;resize:vertical" placeholder="Dopíš poznámku k dokladu…">${esc(draftNote)}</textarea></div>
-    <div class="row">
-      <button class="btn sec" id="addLine">+ Pridať riadok</button>
-      <button class="btn" id="docSave">${editing?'Uložiť zmeny':(type==='C'?'Vytvoriť ponuku':(type==='F'?'Vystaviť faktúru':'Vytvoriť doklad'))}</button>
-      ${editing ? '<button class="btn sec" id="docCancel">Zrušiť</button>' : ''}
-    </div>
+    <button class="btn wxd-save" id="docSave">${editing?'💾 Uložiť zmeny':(type==='C'?'💾 Vytvoriť ponuku':(type==='F'?'💾 Vystaviť faktúru':'💾 Vytvoriť doklad'))}</button>
+    ${editing ? '<button class="btn wxd-xbtn" id="docCancel">Zrušiť úpravy</button>' : ''}
   </div>`;
   const openModal = editing || docModalOpen;
   const yearOpts = (() => {
@@ -3542,12 +3600,7 @@ function renderDocs(section = 'pohyby') {
       </select>
     </div>` : ''}
   </div>
-  ${openModal ? `<div id="docFormOverlay" style="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999;overflow:auto;padding:24px 10px">
-    <div style="background:#fff;max-width:1400px;margin:0 auto;border-radius:8px;padding:16px 18px;box-shadow:0 8px 30px rgba(0,0,0,.3)">
-      <div style="display:flex;justify-content:flex-end"><button class="btn sec" id="docFormClose">✕ Zavrieť</button></div>
-      ${formCard}
-    </div>
-  </div>` : ''}
+  ${openModal ? `<div id="docFormOverlay" class="wxd-ov">${formCard}</div>` : ''}
   ${(section !== 'cp' && whPlanOk() && whList().length > 1 && whTransferOpen) ? `<div id="whTrOverlay" style="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999;overflow:auto;padding:24px 10px">
     <div style="background:#fff;max-width:760px;margin:0 auto;border-radius:8px;padding:16px 18px;box-shadow:0 8px 30px rgba(0,0,0,.3)">
       <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">↔️ Presun medzi skladmi</h2><button class="btn sec" id="whTrClose">✕ Zavrieť</button></div>
@@ -7699,6 +7752,7 @@ function closePartnerEditor() {
 }
 // ====== Výber položky zo skladu (picker) ======
 let pickerCtx = { refresh: null };
+const linePrevItem = new WeakMap(); // v1.1.2: položka, ktorá bola v riadku pred editáciou názvu (aby sa cena menila len pri skutočnej zmene položky)
 function openItemPicker(idx) {
   const old = document.getElementById('itemPickerOverlay'); if (old) old.remove();
   const ov = document.createElement('div');
@@ -7706,7 +7760,7 @@ function openItemPicker(idx) {
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;overflow:auto;padding:24px 10px';
   ov.innerHTML = `<div style="background:#fff;max-width:1100px;margin:0 auto;border-radius:8px;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.3)">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-      <h2 style="margin:0">🔍 Vybrať položku zo skladu <span class="muted" style="font-size:11px">(dvojklik na riadok = vložiť do dokladu)</span></h2>
+      <h2 style="margin:0">🔍 Vybrať položku zo skladu <span class="muted" style="font-size:11px">(klik na riadok = vložiť do dokladu)</span></h2>
       <div style="display:flex;gap:8px;align-items:center">
         <input id="pickerSearch" placeholder="Hľadať položku…" style="min-width:220px">
         <button class="btn sec" id="pickerClose">✕ Zavrieť</button>
@@ -7728,7 +7782,7 @@ function openItemPicker(idx) {
       if (i.isService) bg = '';
       else if (s.qty < -1e-9) bg = 'background:#FF99CC;';
       else if (s.qty <= lowStockLimit) bg = 'background:#FFFFCC;';
-      return `<tr data-pick-id="${i.id}" style="cursor:pointer;${bg}" title="Dvojklik = vložiť">
+      return `<tr data-pick-id="${i.id}" style="cursor:pointer;${bg}" title="Klik = vložiť">
         <td>${esc(i.name)}${i.isService ? ' <span style="background:#e3f2fd;border:1px solid #90caf9;border-radius:3px;padding:0 5px;font-size:10px;white-space:nowrap">🛠 služba</span>' : ''}${(whPlanOk() && whList().length > 1) ? ` <span class="muted" style="font-size:10px;white-space:nowrap" title="Sklad">🏢 ${esc(whName(whOf(i)))}</span>` : ''}</td><td>${esc(i.unit||'ks')}</td>
         <td><b>${fmt(s.qty,2)}</b></td>
         <td>${i.isService ? '–' : fmt(s.avgPrice,4)}</td><td>${i.isService ? '–' : fmt(s.lastPrice,4)}</td>
@@ -7743,7 +7797,7 @@ function openItemPicker(idx) {
     </table>`;
     ov.querySelectorAll('[data-pick-edit]').forEach(b => b.onclick = (e) => { e.stopPropagation(); openPickerEdit(b.dataset.pickEdit); });
     ov.querySelectorAll('[data-pick-moves]').forEach(b => b.onclick = (e) => { e.stopPropagation(); showItemMoves(b.dataset.pickMoves); });
-    ov.querySelectorAll('[data-pick-id]').forEach(tr => tr.ondblclick = () => pickItemInto(idx, tr.dataset.pickId));
+    ov.querySelectorAll('[data-pick-id]').forEach(tr => tr.onclick = () => pickItemInto(idx, tr.dataset.pickId)); // v1.1.2: jednoklik = vložiť
   };
   pickerCtx.refresh = () => renderPicker(($('#pickerSearch') && $('#pickerSearch').value || '').toLowerCase());
   const searchIn = $('#pickerSearch');
@@ -7756,10 +7810,12 @@ function openItemPicker(idx) {
 function pickItemInto(idx, id) {
   const it = state.items.find(i => i.id === id); if (!it) return;
   const l = draftLines[idx]; if (!l) return;
+  const prevId = l.itemId || linePrevItem.get(l); // v1.1.2: pri zmene položky v riadku preber cenu novej položky
   const wasEmpty = (l.price === '' || l.price === undefined);
   l.name = it.name; l.itemId = it.id;
+  linePrevItem.set(l, it.id);
   if (vatOn() && it.dph !== undefined && it.dph !== '' && !isNaN(Number(it.dph))) l.dph = Number(it.dph); // preber sadzbu z karty položky (v1.24.000: len pre platiteľa)
-  if (wasEmpty) {
+  if (wasEmpty || it.id !== prevId) {
     const s = computeStock(null, whPlanOk() ? whCurrent() : null)[it.id] || {}; // zásoby skladu nového dokladu (v1.15.000)
     l.price = (draftType === 'P' || draftType === 'R' || draftType === 'M' || draftType === 'FI') ? (s.avgPrice || s.lastPrice || '') : (it.salePrice || '');
   }
@@ -7921,7 +7977,7 @@ function openPartnerPicker() {
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1004;overflow:auto;padding:24px 10px';
   ov.innerHTML = `<div style="background:#fff;max-width:860px;margin:0 auto;border-radius:8px;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.3)">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-      <h2 style="margin:0">👥 Vybrať partnera <span class="muted" style="font-size:11px">(dvojklik na riadok = vložiť do dokladu)</span></h2>
+      <h2 style="margin:0">👥 Vybrať partnera <span class="muted" style="font-size:11px">(klik na riadok = vložiť do dokladu)</span></h2>
       <div style="display:flex;gap:8px;align-items:center">
         <input id="ppSearch" placeholder="Hľadať (názov, mesto, IČO…)" style="min-width:220px">
         <button class="btn sec" id="ppClose">✕ Zavrieť</button>
@@ -7933,7 +7989,7 @@ function openPartnerPicker() {
   const renderPP = (q) => {
     const list = [...state.partners].sort((a,b)=>a.name.localeCompare(b.name,'sk'))
       .filter(p => !q || [p.name, p.city, p.ico, p.dic, p.icdph, p.contact].some(v => String(v||'').toLowerCase().includes(q)));
-    const rows = list.map(p => `<tr data-pp="${p.id}" style="cursor:pointer" title="Dvojklik = vložiť">
+    const rows = list.map(p => `<tr data-pp="${p.id}" style="cursor:pointer" title="Klik = vložiť">
       <td><b>${esc(p.name)}</b></td>
       <td style="text-align:left">${esc(partnerAddress(p))}</td>
       <td>${esc(p.ico||'')}</td><td>${esc(p.dic||'')}</td><td>${esc(p.icdph||'')}</td>
@@ -7943,7 +7999,7 @@ function openPartnerPicker() {
       <tr><th>Partner</th><th>Adresa</th><th>IČO</th><th>DIČ</th><th>IČ DPH</th><th>DPH</th></tr>
       ${rows || '<tr><td colspan="6" class="muted" style="text-align:center">Žiadny partner nenájdený. Partnerov pridávate v sekcii 👥 Partneri.</td></tr>'}
     </table>`;
-    ov.querySelectorAll('[data-pp]').forEach(tr => tr.ondblclick = () => {
+    ov.querySelectorAll('[data-pp]').forEach(tr => tr.onclick = () => { // v1.1.2: jednoklik = vložiť
       const p = partnerById(tr.dataset.pp); if (!p) return;
       const inp = document.getElementById('docPartner');
       if (inp) { inp.value = p.name; inp.focus(); }
@@ -9244,10 +9300,13 @@ function buildCalcMenu() {
     if (el.dataset.line === 'name') {
       const exact = state.items.find(i => i.name.toLowerCase() === el.value.trim().toLowerCase());
       if (exact) {
+        const prevId = l.itemId || linePrevItem.get(l); // v1.1.2: pri zmene položky v riadku preber cenu novej položky (aj keď medzitým bol názov rozpísaný)
         const wasEmpty = (l.price === '' || l.price === undefined);
         l.name = exact.name; l.itemId = exact.id;
+        linePrevItem.set(l, exact.id);
         if (vatOn() && exact.dph !== undefined && exact.dph !== '' && !isNaN(Number(exact.dph))) l.dph = Number(exact.dph); // preber sadzbu z karty položky (v1.24.000: len pre platiteľa)
-        if (wasEmpty) {
+        const reprice = wasEmpty || exact.id !== prevId;
+        if (reprice) {
           const s = computeStock(null, whPlanOk() ? whCurrent() : null)[exact.id] || {}; // zásoby skladu nového dokladu (v1.15.000)
           l.price = (draftType === 'P' || draftType === 'R' || draftType === 'M' || draftType === 'FI') ? (s.avgPrice || s.lastPrice || '') : (exact.salePrice || '');
         }
@@ -9256,12 +9315,12 @@ function buildCalcMenu() {
         const row = el.closest('.line');
         if (row) {
           const priceIn = row.querySelector('[data-line="price"]');
-          if (priceIn && wasEmpty) priceIn.value = l.price;
+          if (priceIn && reprice) priceIn.value = l.price;
           syncUnitVat(row, l); // doplní aj cenu za MJ s DPH
           updateLineSums(row, +el.dataset.idx);
         }
         updateTotals();
-      } else { l.name = el.value; l.itemId = ''; }
+      } else { if (l.itemId) linePrevItem.set(l, l.itemId); l.name = el.value; l.itemId = ''; }
       return;
     }
     const row = el.closest('.line');
