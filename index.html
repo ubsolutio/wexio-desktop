@@ -35,7 +35,7 @@ document.head.appendChild(st2);
 // STABILNA verzia (tag vY.Y.Y, nie pre-release/draft), hore sa zobrazi pruh s odkazom
 // na stiahnutie. Odskrtnutie sa zapamata az do dalsej novej verzie. Offline = ticho.
 (function () {
-  var VER = '1.1.4beta2'; // desktop verzia – pri kazdom vydani aktualizovat (rovnako ako package.json)
+  var VER = '1.1.4beta3'; // desktop verzia – pri kazdom vydani aktualizovat (rovnako ako package.json)
   var REPO = 'ubsolutio/wexio-desktop';
   var LS_AT = 'wxUpdateCheckAt', LS_DISM = 'wxUpdateDismissed';
   function parseTag(t) { var m = /^v(\d+)\.(\d+)\.(\d+)$/.exec(String(t || '')); return m ? [+m[1], +m[2], +m[3]] : null; }
@@ -146,10 +146,11 @@ document.head.appendChild(st2);
 })();
 </script>
 <script>
-// ====== wexio-desktop v1.1.4beta: viac firiem – výber pri štarte + správa v Nastaveniach ======
-// Ked ma pouzivatel viac ako jednu firmu, pri spusteni appky sa zobrazi vyber firmy
-// (dizajn z prihlasovacieho okna). Meno firmy a nazov datoveho suboru sa udrzuju
-// v Nastaveniach (karta 🏢 Firmy); registr drzi lokálny server (companies.json).
+// ====== wexio-desktop v1.1.4beta3: viac firiem – VŠETKA správa na prihlasovacej obrazovke ======
+// Obrazovka firmy = jediné miesto správy firiem (žiadne Nastavenia):
+//  - zobrazí sa VŽDY pri štarte appky (aj pri jedinej firme) a po kliknutí na 🚪
+//  - klik na firmu = prihlásenie; ➕ Vytvoriť novú firmu; 🗑 Vymazať firmu (koše pri firmách,
+//    pred vymazaním možnosť vyexportovať zálohu celej firmy)
 (function () {
   var LS_SES = 'skladSession', SS_PICKED = 'wxCompanyPicked';
   var LOGO = '<svg width="64" height="64" viewBox="0 0 48 48" style="display:block">'
@@ -159,184 +160,168 @@ document.head.appendChild(st2);
     + '<rect x="4" y="26" width="10" height="10" fill="#1e3a5f"/>'
     + '<rect x="19" y="28" width="10" height="8" fill="#f59e0b"/>'
     + '<rect x="34" y="26" width="10" height="10" fill="#1e3a5f"/></svg>';
+  var COMPANIES = [], CAN_SKIP = false, DEL_MODE = false, DEL_TARGET = null;
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function ses() { try { return JSON.parse(localStorage.getItem(LS_SES) || '{}') || {}; } catch (e) { return {}; } }
   function setSesCompany(c) { try { var s = ses(); s.cid = c.id; s.name = c.name; localStorage.setItem(LS_SES, JSON.stringify(s)); } catch (e) {} }
   function markPicked() { try { sessionStorage.setItem(SS_PICKED, '1'); } catch (e) {} }
   function apiCompanies(fn) { return fetch('api.php?fn=' + fn, { method: 'POST' }).then(function (r) { return r.json(); }); }
-  function fileFromName(n) { // rovnaka sanitizacia ako na serveri
+  function fetchCompanies() { return fetch('api.php?fn=wxcompanies').then(function (r) { return r.ok ? r.json() : null; }); }
+  function fileFromName(n) {
     var f = String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()
       .replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[-.]+|[-]+$/g, '');
     if (!f) f = 'firma';
     return f + '.json';
   }
-
-  // ---------- 1) VÝBER FIRMY PRI ŠTARTE (iba ak je firiem viac ako jedna) ----------
-  function pickCompany(c) {
+  function enterCompany(c) { // prihlásenie do firmy
     setSesCompany(c);
     markPicked();
     location.reload();
   }
-  function showPicker(companies) {
-    var cur = ses().cid || '';
-    var curC = companies.filter(function (c) { return c.id === cur; })[0];
+  function openPicker(canSkip) {
+    CAN_SKIP = !!canSkip;
+    DEL_MODE = false; DEL_TARGET = null;
+    fetchCompanies().then(function (j) {
+      if (!j || !j.companies) return;
+      COMPANIES = j.companies;
+      renderPicker();
+    }).catch(function () {});
+  }
+  function downloadBackup(c, cb) { // export celej firmy (JSON), používateľ si vyberie kam ho uloží
+    fetch('api.php?fn=backup&cid=' + encodeURIComponent(c.id)).then(function (r) { return r.ok ? r.text() : null; }).then(function (txt) {
+      try {
+        var blob = new Blob([txt || '{}'], { type: 'application/json' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'zaloha-' + String(c.file || 'firma').replace(/\.json$/i, '') + '-' + new Date().toISOString().slice(0, 10) + '.json';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+      } catch (e) {}
+      if (cb) setTimeout(cb, 600); // počkaj kým sa stiahnutie spustí
+    });
+  }
+  function doDelete(c) {
+    apiCompanies('wxcompanydel&id=' + encodeURIComponent(c.id)).then(function (j) {
+      if (!j || !j.ok) { alert('✗ ' + ((j && j.error) || 'Zmazanie sa nepodarilo.')); return; }
+      DEL_TARGET = null;
+      openPicker(CAN_SKIP);
+    });
+  }
+  function renderPicker() {
+    var companies = COMPANIES;
+    var first = companies.length === 0;
+    var old = document.getElementById('wxCompanyPicker');
+    if (old) old.remove();
     var ov = document.createElement('div');
     ov.id = 'wxCompanyPicker';
     ov.style.cssText = 'position:fixed;inset:0;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
-    var first = companies.length === 0; // v1.1.4beta2: čistá inštalácia – žiadna firma na výber, len založenie prvej
-    var list = companies.map(function (c, i) {
-      return '<button class="wxcPick" data-i="' + i + '" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:0 0 8px;padding:11px 14px;border:1px solid #e2e6ee;border-radius:10px;background:#f8f9fc;cursor:pointer;font:inherit">'
-        + '<span style="font-size:18px">🏢</span>'
-        + '<span style="flex:1"><b style="font-size:13.5px">' + esc(c.name) + '</b>'
-        + '<br><span class="muted" style="font-size:11px">' + esc(c.file) + (c.hasData === false ? ' · <i>bez dát</i>' : '') + '</span></span>'
-        + '<span style="color:#3b5bdb;font-weight:700">→</span></button>';
-    }).join('');
+    var rows;
+    if (DEL_MODE) {
+      rows = companies.map(function (c, i) {
+        return '<div style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:0 0 8px;padding:10px 12px;border:1px solid #f3d7d7;border-radius:10px;background:#fdf6f6">'
+          + '<span style="font-size:18px">🏢</span>'
+          + '<span style="flex:1"><b style="font-size:13.5px">' + esc(c.name) + '</b>'
+          + '<br><span class="muted" style="font-size:11px">' + esc(c.file) + (c.hasData === false ? ' · <i>bez dát</i>' : '') + '</span></span>'
+          + '<button class="wxTrash" data-i="' + i + '" title="Vymazať firmu ' + esc(c.name) + '" style="cursor:pointer;border:none;border-radius:8px;padding:7px 10px;font-size:15px;background:#fee2e2;color:#b91c1c">🗑</button>'
+          + '</div>';
+      }).join('');
+    } else {
+      rows = companies.map(function (c, i) {
+        return '<button class="wxcPick" data-i="' + i + '" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:0 0 8px;padding:11px 14px;border:1px solid #e2e6ee;border-radius:10px;background:#f8f9fc;cursor:pointer;font:inherit">'
+          + '<span style="font-size:18px">🏢</span>'
+          + '<span style="flex:1"><b style="font-size:13.5px">' + esc(c.name) + '</b>'
+          + '<br><span class="muted" style="font-size:11px">' + esc(c.file) + (c.hasData === false ? ' · <i>bez dát</i>' : '') + '</span></span>'
+          + '<span style="color:#3b5bdb;font-weight:700">→</span></button>';
+      }).join('');
+    }
+    var confirmBox = '';
+    if (DEL_TARGET) {
+      confirmBox = '<div style="margin:4px 0 8px;padding:12px;border:1px solid #f3d7d7;border-radius:10px;background:#fff7f7;text-align:left">'
+        + '<b style="font-size:13px">Vymazať firmu „' + esc(DEL_TARGET.name) + '“?</b>'
+        + '<p class="muted" style="font-size:11.5px;margin:6px 0 10px">Pred vymazaním si môžete uložiť zálohu celých dát firmy (Dátový súbor aj tak ostane v priečinku s dátami.)</p>'
+        + '<button class="btn" id="wxBackupDel" style="width:100%;padding:9px">💾 Vytvoriť zálohu a vymazať</button>'
+        + '<button class="btn danger" id="wxJustDel" style="width:100%;padding:9px;margin-top:6px">🗑 Vymazať bez zálohy</button>'
+        + '<button class="btn sec" id="wxDelCancel" style="width:100%;padding:8px;margin-top:6px">Zrušiť</button>'
+        + '</div>';
+    }
     ov.innerHTML = '<div style="background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.35);max-width:380px;width:100%;padding:26px 26px 20px;text-align:center">'
       + '<div style="width:64px;height:64px;margin:2px auto 6px">' + LOGO + '</div>'
       + '<h2 style="margin:0;font-size:32px;font-weight:800;letter-spacing:-1px;color:#1e3a5f">wexio</h2>'
       + '<p style="margin:2px 0 4px;font-size:12.5px;font-weight:600;color:#3b5bdb;letter-spacing:.5px">Stock smart. Sell more.</p>'
       + (first
           ? '<p class="muted" style="margin:0 0 14px;font-size:12px">Vitajte! Založte svoju prvú firmu</p>'
-          : '<p class="muted" style="margin:0 0 14px;font-size:12px">Vyberte firmu, ktorú chcete otvoriť</p>')
-      + (first ? '' : '<div style="max-height:46vh;overflow:auto">' + list + '</div>')
-      + '<div style="border-top:1px solid #e5e7eb;margin:12px 0 10px"></div>'
-      + '<button class="btn sec" id="wxNewCompany" style="width:100%;padding:9px;display:' + (first ? 'none' : 'block') + '">➕ Vytvoriť novú firmu</button>'
-      + '<div id="wxNewForm" style="display:none;margin-top:12px;text-align:left">'
+          : '<p class="muted" style="margin:0 14px 0 0;font-size:12px;display:inline-block">' + (DEL_MODE ? 'Kliknite na 🗑 pri firme, ktorú chcete vymazať' : 'Vyberte firmu, ktorú chcete otvoriť') + '</p>'
+            + (DEL_MODE ? '<button class="btn sec" id="wxDelOff" style="display:inline-block;margin:0 0 0 8px;font-size:12px;padding:5px 10px">✕ Vymazávanie</button>' : ''))
+      + (first ? '' : '<div style="max-height:44vh;overflow:auto;margin-top:10px">' + rows + '</div>')
+      + confirmBox
+      + (DEL_TARGET ? '' : '<div style="border-top:1px solid #e5e7eb;margin:12px 0 10px"></div>'
+        + '<button class="btn sec" id="wxNewCompany" style="width:100%;padding:9px;display:' + (first ? 'none' : 'block') + '">➕ Vytvoriť novú firmu</button>'
+        + (first || DEL_MODE ? '' : '<button class="btn sec" id="wxDelMode" style="width:100%;padding:9px;margin-top:6px;border-color:#b91c1c;color:#b91c1c">🗑 Vymazať firmu</button>'))
+      + '<div id="wxNewForm" style="display:' + (first ? 'block' : 'none') + ';margin-top:12px;text-align:left">'
       + '<div class="field"><label>Názov firmy</label><input id="wxNcName" style="width:100%;padding:7px 9px;font:inherit"></div>'
       + '<div class="field" style="margin-top:8px"><label>Dátový súbor</label><input id="wxNcFile" style="width:100%;padding:7px 9px;font:inherit"></div>'
       + '<div id="wxNcErr" style="color:#b91c1c;font-size:12px;min-height:16px;margin-top:6px"></div>'
-      + '<button class="btn" id="wxNcCreate" style="width:100%;padding:9px;margin-top:2px">Vytvoriť a otvoriť</button>'
-      + '<button class="btn sec" id="wxNcCancel" style="width:100%;padding:8px;margin-top:6px">Zrušiť</button>'
+      + '<button class="btn" id="wxNcCreate" style="width:100%;padding:9px;margin-top:2px">Vytvoriť firmu</button>'
       + '</div>'
-      + (curC ? '<a href="#" id="wxSkip" style="display:block;margin-top:12px;font-size:12px;color:#6b7280;text-decoration:none">Pokračovať s firmou ' + esc(curC.name) + '</a>' : '')
+      + (CAN_SKIP && !first ? '<a href="#" id="wxSkip" style="display:block;margin-top:12px;font-size:12px;color:#6b7280;text-decoration:none">Pokračovať s firmou ' + esc(ses().name || '…') + '</a>' : '')
       + '</div>';
     document.body.appendChild(ov);
+
     Array.prototype.forEach.call(ov.querySelectorAll('.wxcPick'), function (b) {
       b.onmouseenter = function () { b.style.borderColor = '#3b5bdb'; b.style.background = '#eef2fd'; };
       b.onmouseleave = function () { b.style.borderColor = '#e2e6ee'; b.style.background = '#f8f9fc'; };
-      b.onclick = function () { pickCompany(companies[Number(b.dataset.i)]); };
+      b.onclick = function () { enterCompany(companies[Number(b.dataset.i)]); };
     });
+    Array.prototype.forEach.call(ov.querySelectorAll('.wxTrash'), function (b) {
+      b.onclick = function () { DEL_TARGET = companies[Number(b.dataset.i)]; renderPicker(); };
+    });
+    var delOff = ov.querySelector('#wxDelOff');
+    if (delOff) delOff.onclick = function () { DEL_MODE = false; DEL_TARGET = null; renderPicker(); };
+    var delMode = ov.querySelector('#wxDelMode');
+    if (delMode) delMode.onclick = function () { DEL_MODE = true; renderPicker(); };
+    if (DEL_TARGET) {
+      var t = DEL_TARGET;
+      ov.querySelector('#wxBackupDel').onclick = function () { downloadBackup(t, function () { doDelete(t); }); };
+      ov.querySelector('#wxJustDel').onclick = function () { doDelete(t); };
+      ov.querySelector('#wxDelCancel').onclick = function () { DEL_TARGET = null; renderPicker(); };
+    }
     var newBtn = ov.querySelector('#wxNewCompany'), nf = ov.querySelector('#wxNewForm'),
         nm = ov.querySelector('#wxNcName'), nfF = ov.querySelector('#wxNcFile'),
         nErr = ov.querySelector('#wxNcErr');
-    newBtn.onclick = function () {
-      nf.style.display = 'block'; newBtn.style.display = 'none'; nm.value = ''; nfF.value = ''; nErr.textContent = ''; nm.focus();
+    if (newBtn) newBtn.onclick = function () {
+      DEL_MODE = false; DEL_TARGET = null;
+      nf.style.display = 'block'; newBtn.style.display = 'none';
+      nm.value = ''; nfF.value = ''; nErr.textContent = ''; nm.focus();
     };
-    if (first) nf.style.display = 'block'; // v1.1.4beta2: bez firiem = rovno formulár na založenie prvej firmy
-    ov.querySelector('#wxNcCancel').onclick = function () { nf.style.display = 'none'; newBtn.style.display = 'block'; };
     nm.oninput = function () { nfF.value = fileFromName(nm.value); };
     ov.querySelector('#wxNcCreate').onclick = function () {
       var name = nm.value.trim(), file = nfF.value.trim() || fileFromName(name);
       if (!name) { nErr.textContent = 'Zadajte názov firmy.'; return; }
       apiCompanies('wxcompanysave&name=' + encodeURIComponent(name) + '&file=' + encodeURIComponent(file)).then(function (j) {
         if (!j || !j.ok) { nErr.textContent = (j && j.error) || 'Nepodarilo sa vytvoriť firmu.'; return; }
-        pickCompany({ id: j.id, name: name, file: file });
+        openPicker(CAN_SKIP); // po vytvorení NASPÄŤ na prihlasovaciu obrazovku (žiadne automatické prihlásenie)
       });
     };
     var skip = ov.querySelector('#wxSkip');
     if (skip) skip.onclick = function (e) { e.preventDefault(); markPicked(); ov.remove(); };
   }
-  try { if (sessionStorage.getItem(SS_PICKED)) return; } catch (e) {}
-  document.addEventListener('DOMContentLoaded', function () {
-    fetch('api.php?fn=wxcompanies').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-      if (!j || !j.companies) return;
-      if (j.companies.length === 1) { markPicked(); return; } // jedna firma = rovno do appky
-      showPicker(j.companies); // v1.1.4beta2: 0 firiem = prvý štart (len Vytvoriť novú firmu); 2+ = výber firmy
-    }).catch(function () {});
-  });
 
-  // ---------- 1b) ODHLÁSENIE = návrat na výber firmy (v1.1.4beta2) ----------
+  // ---------- ŠTART: prihlasovacia obrazovka VŽDY (aj pri jedinej firme) ----------
+  try { if (sessionStorage.getItem(SS_PICKED)) return; } catch (e) {}
+  document.addEventListener('DOMContentLoaded', function () { openPicker(false); });
+
+  // ---------- ODHLÁSENIE (🚪) = návrat na prihlasovaciu obrazovku ----------
   // Pôvodné skladLogout by vymazal session a reloadol appku; v desktope namiesto toho
-  // zobrazíme picker firiem (capture fáza dokumentu beží skôr než onclick appky).
+  // zobrazíme prihlasovaciu obrazovku (capture fáza dokumentu beží skôr než onclick appky).
   document.addEventListener('click', function (e) {
     var btn = e.target && e.target.closest ? e.target.closest('#logoutBtn') : null;
     if (!btn) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     e.stopPropagation();
-    fetch('api.php?fn=wxcompanies').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-      if (!j || !j.companies) return;
-      showPicker(j.companies); // 0 firiem = uvítací mód; inak výber (aj jedinej – cez odkaz sa dá zrušiť)
-    }).catch(function () {});
+    openPicker(true);
   }, true);
-
-  // ---------- 2) NASTAVENIA: karta 🏢 Firmy (mená + dátové súbory) ----------
-  function renderCompaniesCard() {
-    var box = document.getElementById('wxCompaniesList');
-    if (!box) return;
-    fetch('api.php?fn=wxcompanies').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-      if (!j || !j.companies) { box.innerHTML = '<span class="muted">Nepodarilo sa načítať zoznam firiem.</span>'; return; }
-      var cur = ses().cid;
-      box.innerHTML = j.companies.map(function (c, i) {
-        var active = c.id === cur;
-        return '<div class="row" data-wxc="' + i + '" style="align-items:flex-end;padding:7px 8px;border:1px solid ' + (active ? '#3b5bdb' : '#e2e6ee') + ';border-radius:8px;margin-bottom:6px;background:' + (active ? '#f0f4ff' : '#fff') + '">'
-          + '<div class="field"><label>Názov firmy' + (active ? ' <b style="color:#3b5bdb">(otvorená)</b>' : '') + '</label>'
-          + '<input class="wxcName" style="min-width:170px" value="' + esc(c.name) + '"></div>'
-          + '<div class="field"><label>Dátový súbor</label>'
-          + '<input class="wxcFile" style="min-width:150px" value="' + esc(c.file) + '"></div>'
-          + '<button class="btn sec wxcSave">💾</button>'
-          + '<button class="btn danger wxcDel"' + (active ? ' title="Najprv prepnite na inú firmu (reštart aplikácie)"' : '') + '>🗑</button>'
-          + '</div>';
-      }).join('');
-      Array.prototype.forEach.call(box.querySelectorAll('.row[data-wxc]'), function (row) {
-        var i = Number(row.dataset.wxc), c = j.companies[i];
-        row.querySelector('.wxcSave').onclick = function () {
-          var name = row.querySelector('.wxcName').value.trim(),
-              file = row.querySelector('.wxcFile').value.trim() || fileFromName(name);
-          if (!name) { alert('Zadajte názov firmy.'); return; }
-          apiCompanies('wxcompanysave&id=' + encodeURIComponent(c.id) + '&name=' + encodeURIComponent(name) + '&file=' + encodeURIComponent(file))
-            .then(function (r2) {
-              if (!r2 || !r2.ok) { alert('✗ ' + ((r2 && r2.error) || 'Uloženie sa nepodarilo.')); return; }
-              if (c.id === ses().cid) setSesCompany({ id: c.id, name: name }); // aktualizuj meno v session
-              alert('✓ Uložené.' + (c.id === ses().cid && file !== c.file ? '\nPozor: dátový súbor aktuálnej firmy sa zmení – odporúčame reštartovať aplikáciu.' : ''));
-              renderCompaniesCard();
-            });
-        };
-        row.querySelector('.wxcDel').onclick = function () {
-          if (c.id === ses().cid) { alert('Táto firma je práve otvorená – najprv prepnite na inú (reštart aplikácie).'); return; }
-          if (!confirm('Odstrániť firmu "' + c.name + '" zo zoznamu?\n(Dátový súbor ' + c.file + ' a zálohy ostanú na disku.)')) return;
-          apiCompanies('wxcompanydel&id=' + encodeURIComponent(c.id)).then(function (r2) {
-            if (!r2 || !r2.ok) { alert('✗ ' + ((r2 && r2.error) || 'Zmazanie sa nepodarilo.')); return; }
-            renderCompaniesCard();
-          });
-        };
-      });
-      var addRow = document.getElementById('wxcAddRow'); // add-riadok je mimo #wxCompaniesList (sibling v karte)
-      if (addRow) {
-        var an = addRow.querySelector('.wxcName'), af = addRow.querySelector('.wxcFile');
-        an.oninput = function () { af.value = fileFromName(an.value); };
-        addRow.querySelector('.wxcSave').onclick = function () {
-          var name = an.value.trim(), file = af.value.trim() || fileFromName(name);
-          if (!name) { alert('Zadajte názov firmy.'); return; }
-          apiCompanies('wxcompanysave&name=' + encodeURIComponent(name) + '&file=' + encodeURIComponent(file)).then(function (r2) {
-            if (!r2 || !r2.ok) { alert('✗ ' + ((r2 && r2.error) || 'Pridanie sa nepodarilo.')); return; }
-            an.value = ''; af.value = '';
-            renderCompaniesCard();
-          });
-        };
-      }
-    });
-  }
-  function injectCompaniesCard() {
-    var anchor = document.getElementById('exportBtn'); // karta 💾 Záloha dát
-    if (!anchor) return;
-    var cardEl = anchor.closest('.card');
-    if (!cardEl || document.getElementById('wxCompaniesCard')) return;
-    var card = document.createElement('div');
-    card.className = 'card';
-    card.id = 'wxCompaniesCard';
-    card.innerHTML = '<h2 style="margin-top:0">🏢 Firmy</h2>'
-      + '<p class="muted" style="font-size:12px;margin-top:0">Desktopová verzia môže uchovávať viac firiem – každá má vlastný dátový súbor. Pri štarte aplikácie si vyberiete, ktorú chcete otvoriť. Tlačidlom nižšie pridáte novú firmu (prázdnu); dáta do nej prenesiete cez Import JSON v Zálohe dát.</p>'
-      + '<div id="wxCompaniesList"><span class="muted">Načítavam…</span></div>'
-      + '<div class="row" id="wxcAddRow" style="align-items:flex-end;border-top:1px dashed #d7dce1;padding-top:8px">'
-      + '<div class="field"><label>Názov novej firmy</label><input class="wxcName" style="min-width:170px"></div>'
-      + '<div class="field"><label>Dátový súbor</label><input class="wxcFile" style="min-width:150px"></div>'
-      + '<button class="btn sec wxcSave">➕ Pridať</button></div>';
-    cardEl.parentNode.insertBefore(card, cardEl);
-    renderCompaniesCard();
-  }
-  new MutationObserver(injectCompaniesCard).observe(document.documentElement, { childList: true, subtree: true });
-  if (document.readyState !== 'loading') injectCompaniesCard();
 })();
 </script>
 <meta charset="UTF-8">
