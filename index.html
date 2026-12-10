@@ -19,7 +19,7 @@ try {
 document.addEventListener('DOMContentLoaded', function () {
   var st = document.createElement('style');
   st.textContent = ''
-    + '#planBtn, #logoutBtn, #accessUntil { display:none !important; }'
+    + '#planBtn, #accessUntil { display:none !important; }' // v1.1.4beta2: #logoutBtn ODKRYTÝ – slúži na prepnutie firmy (potlašíme jeho onclick nižšie)
     + '.card:has(#apiKeyList), .card:has(#akCreate), .card:has(#gdcConnectBtn), .card:has(#gdcDisconnectBtn), .card:has(#gdcBackupBtn), .card:has(#gdConnectBtn), .card:has(#gdBackupBtn), .card:has(#pwChangeBtn),'
     + ' .card:has(#ggMeStatus), .card:has(#ggMeUnlink), .card:has(#e2eeOnBtn), .card:has(#e2eeOffBtn), .card:has(#e2eeSeedBtn), .card:has(#e2eePwBtn) { display:none !important; }';
   document.head.appendChild(st);
@@ -35,7 +35,7 @@ document.head.appendChild(st2);
 // STABILNA verzia (tag vY.Y.Y, nie pre-release/draft), hore sa zobrazi pruh s odkazom
 // na stiahnutie. Odskrtnutie sa zapamata az do dalsej novej verzie. Offline = ticho.
 (function () {
-  var VER = '1.1.4beta'; // desktop verzia – pri kazdom vydani aktualizovat (rovnako ako package.json)
+  var VER = '1.1.4beta2'; // desktop verzia – pri kazdom vydani aktualizovat (rovnako ako package.json)
   var REPO = 'ubsolutio/wexio-desktop';
   var LS_AT = 'wxUpdateCheckAt', LS_DISM = 'wxUpdateDismissed';
   function parseTag(t) { var m = /^v(\d+)\.(\d+)\.(\d+)$/.exec(String(t || '')); return m ? [+m[1], +m[2], +m[3]] : null; }
@@ -183,21 +183,24 @@ document.head.appendChild(st2);
     var ov = document.createElement('div');
     ov.id = 'wxCompanyPicker';
     ov.style.cssText = 'position:fixed;inset:0;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
+    var first = companies.length === 0; // v1.1.4beta2: čistá inštalácia – žiadna firma na výber, len založenie prvej
     var list = companies.map(function (c, i) {
       return '<button class="wxcPick" data-i="' + i + '" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:0 0 8px;padding:11px 14px;border:1px solid #e2e6ee;border-radius:10px;background:#f8f9fc;cursor:pointer;font:inherit">'
         + '<span style="font-size:18px">🏢</span>'
         + '<span style="flex:1"><b style="font-size:13.5px">' + esc(c.name) + '</b>'
-        + '<br><span class="muted" style="font-size:11px">' + esc(c.file) + '</span></span>'
+        + '<br><span class="muted" style="font-size:11px">' + esc(c.file) + (c.hasData === false ? ' · <i>bez dát</i>' : '') + '</span></span>'
         + '<span style="color:#3b5bdb;font-weight:700">→</span></button>';
     }).join('');
     ov.innerHTML = '<div style="background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.35);max-width:380px;width:100%;padding:26px 26px 20px;text-align:center">'
       + '<div style="width:64px;height:64px;margin:2px auto 6px">' + LOGO + '</div>'
       + '<h2 style="margin:0;font-size:32px;font-weight:800;letter-spacing:-1px;color:#1e3a5f">wexio</h2>'
       + '<p style="margin:2px 0 4px;font-size:12.5px;font-weight:600;color:#3b5bdb;letter-spacing:.5px">Stock smart. Sell more.</p>'
-      + '<p class="muted" style="margin:0 0 14px;font-size:12px">Vyberte firmu, ktorú chcete otvoriť</p>'
-      + '<div style="max-height:46vh;overflow:auto">' + list + '</div>'
+      + (first
+          ? '<p class="muted" style="margin:0 0 14px;font-size:12px">Vitajte! Založte svoju prvú firmu</p>'
+          : '<p class="muted" style="margin:0 0 14px;font-size:12px">Vyberte firmu, ktorú chcete otvoriť</p>')
+      + (first ? '' : '<div style="max-height:46vh;overflow:auto">' + list + '</div>')
       + '<div style="border-top:1px solid #e5e7eb;margin:12px 0 10px"></div>'
-      + '<button class="btn sec" id="wxNewCompany" style="width:100%;padding:9px">➕ Vytvoriť novú firmu</button>'
+      + '<button class="btn sec" id="wxNewCompany" style="width:100%;padding:9px;display:' + (first ? 'none' : 'block') + '">➕ Vytvoriť novú firmu</button>'
       + '<div id="wxNewForm" style="display:none;margin-top:12px;text-align:left">'
       + '<div class="field"><label>Názov firmy</label><input id="wxNcName" style="width:100%;padding:7px 9px;font:inherit"></div>'
       + '<div class="field" style="margin-top:8px"><label>Dátový súbor</label><input id="wxNcFile" style="width:100%;padding:7px 9px;font:inherit"></div>'
@@ -219,6 +222,7 @@ document.head.appendChild(st2);
     newBtn.onclick = function () {
       nf.style.display = 'block'; newBtn.style.display = 'none'; nm.value = ''; nfF.value = ''; nErr.textContent = ''; nm.focus();
     };
+    if (first) nf.style.display = 'block'; // v1.1.4beta2: bez firiem = rovno formulár na založenie prvej firmy
     ov.querySelector('#wxNcCancel').onclick = function () { nf.style.display = 'none'; newBtn.style.display = 'block'; };
     nm.oninput = function () { nfF.value = fileFromName(nm.value); };
     ov.querySelector('#wxNcCreate').onclick = function () {
@@ -236,10 +240,25 @@ document.head.appendChild(st2);
   document.addEventListener('DOMContentLoaded', function () {
     fetch('api.php?fn=wxcompanies').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       if (!j || !j.companies) return;
-      if (j.companies.length < 2) { markPicked(); return; } // jedna firma = rovno do appky
-      showPicker(j.companies);
+      if (j.companies.length === 1) { markPicked(); return; } // jedna firma = rovno do appky
+      showPicker(j.companies); // v1.1.4beta2: 0 firiem = prvý štart (len Vytvoriť novú firmu); 2+ = výber firmy
     }).catch(function () {});
   });
+
+  // ---------- 1b) ODHLÁSENIE = návrat na výber firmy (v1.1.4beta2) ----------
+  // Pôvodné skladLogout by vymazal session a reloadol appku; v desktope namiesto toho
+  // zobrazíme picker firiem (capture fáza dokumentu beží skôr než onclick appky).
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('#logoutBtn') : null;
+    if (!btn) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    e.stopPropagation();
+    fetch('api.php?fn=wxcompanies').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || !j.companies) return;
+      showPicker(j.companies); // 0 firiem = uvítací mód; inak výber (aj jedinej – cez odkaz sa dá zrušiť)
+    }).catch(function () {});
+  }, true);
 
   // ---------- 2) NASTAVENIA: karta 🏢 Firmy (mená + dátové súbory) ----------
   function renderCompaniesCard() {

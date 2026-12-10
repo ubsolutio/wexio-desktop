@@ -37,7 +37,7 @@ function saveRegistry(reg) { // atomický zápis
 function getCompanies() {
   const reg = loadRegistry();
   if (reg) return reg.companies;
-  return [{ id: 'local', name: 'Moja firma', file: 'data.json' }]; // prvý štart / stará jednofirmová inštalácia
+  return []; // v1.1.4beta2: čistá inštalácia = prázdny registr (žiadna placeholder firma); zaeviduje sa pri prvom vytvorení firmy
 }
 // bezpečné meno dátového súboru: iba [A-Za-z0-9._-], žiadne cesty, vždy .json
 function sanitizeFile(name) {
@@ -52,7 +52,11 @@ function companyDataFile(c) { return path.join(DATA_DIR, sanitizeFile(c.file)); 
 
 function ensureDirs() {
   [DATA_DIR, BACKUP_DIR].forEach(d => fs.mkdirSync(d, { recursive: true }));
-  if (!loadRegistry()) saveRegistry({ companies: getCompanies() }); // prvé spustenie alebo migrácia zo staršej verzie
+  if (!loadRegistry()) { // prvé spustenie alebo migrácia zo staršej verzie
+    // migrácia: existujúce data.json = firma „Moja firma“ (cid local sedí s desktop session)
+    if (fs.existsSync(path.join(DATA_DIR, 'data.json'))) saveRegistry({ companies: [{ id: 'local', name: 'Moja firma', file: 'data.json' }] });
+    else saveRegistry({ companies: [] }); // v1.1.4beta2: čistá inštalácia – žiadna firma, appka ukáže len „Vytvoriť novú firmu“
+  }
 }
 
 function loadData(cid) {
@@ -129,7 +133,7 @@ function json(res, code, obj, extraHeaders) {
 function handleCompaniesApi(req, res, urlObj) {
   const fn = urlObj.searchParams.get('fn');
   if (fn === 'wxcompanies') { // GET: zoznam firiem pre picker a Nastavenia
-    const list = getCompanies().map(c => ({ id: c.id, name: c.name, file: sanitizeFile(c.file) }));
+    const list = getCompanies().map(c => ({ id: c.id, name: c.name, file: sanitizeFile(c.file), hasData: fs.existsSync(companyDataFile(c)) }));
     return json(res, 200, { ok: true, companies: list });
   }
   if (fn === 'wxcompanysave') { // POST: vytvoriť novú (bez id) alebo premenovať firmu (s id)
@@ -165,7 +169,7 @@ function handleCompaniesApi(req, res, urlObj) {
     if (!reg) return json(res, 404, { ok: false, error: 'Registr firiem neexistuje.' });
     const c = reg.companies.find(x => x.id === id);
     if (!c) return json(res, 404, { ok: false, error: 'Firma sa nenašla.' });
-    if (reg.companies.length <= 1) return json(res, 409, { ok: false, error: 'Musí ostať aspoň jedna firma.' });
+    // v1.1.4beta2: povolené zmazať AJ poslednú firmu – appka sa vráti na „vytvoriť prvú firmu“ (dátový súbor ostáva na disku)
     reg.companies = reg.companies.filter(x => x.id !== id);
     saveRegistry(reg);
     delete revs[id];
@@ -183,6 +187,7 @@ function handleApi(req, res, urlObj, body) {
   }
   const cid = urlObj.searchParams.get('cid'); // v1.1.4: firma podľa cid (bez cid = prvá v registri)
   const c = companyByCid(cid);
+  if (!c && (fn === '' || fn === 'load')) return json(res, 200, { __nodata: true }, { 'X-Sklad-Rev': '0' }); // v1.1.4beta2: čistá inštalácia (prázdny registr)
   if (!c) return json(res, 404, { ok: false, error: 'Neznáma firma (cid).' });
   switch (fn) {
     case '': // jednofirmový režim (boot bez session): vráť rovno dáta
