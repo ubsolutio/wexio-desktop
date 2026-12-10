@@ -35,7 +35,7 @@ document.head.appendChild(st2);
 // STABILNA verzia (tag vY.Y.Y, nie pre-release/draft), hore sa zobrazi pruh s odkazom
 // na stiahnutie. Odskrtnutie sa zapamata az do dalsej novej verzie. Offline = ticho.
 (function () {
-  var VER = '1.1.4beta3'; // desktop verzia – pri kazdom vydani aktualizovat (rovnako ako package.json)
+  var VER = '1.1.4beta4'; // desktop verzia – pri kazdom vydani aktualizovat (rovnako ako package.json)
   var REPO = 'ubsolutio/wexio-desktop';
   var LS_AT = 'wxUpdateCheckAt', LS_DISM = 'wxUpdateDismissed';
   function parseTag(t) { var m = /^v(\d+)\.(\d+)\.(\d+)$/.exec(String(t || '')); return m ? [+m[1], +m[2], +m[3]] : null; }
@@ -307,11 +307,10 @@ document.head.appendChild(st2);
     if (skip) skip.onclick = function (e) { e.preventDefault(); markPicked(); ov.remove(); };
   }
 
-  // ---------- ŠTART: prihlasovacia obrazovka VŽDY (aj pri jedinej firme) ----------
-  try { if (sessionStorage.getItem(SS_PICKED)) return; } catch (e) {}
-  document.addEventListener('DOMContentLoaded', function () { openPicker(false); });
-
   // ---------- ODHLÁSENIE (🚪) = návrat na prihlasovaciu obrazovku ----------
+  // v1.1.4beta4 FIX: tento listener MUSÍ byť registrovaný VŽDY (pred early-return nižšie) –
+  // v beta3 bol za ním, takže po prihlásení do firmy (nastavený SS_PICKED) sa return vykonal
+  // skôr a klik na 🚪 prebehol pôvodným skladLogout → vymazaná session → prázdna appka.
   // Pôvodné skladLogout by vymazal session a reloadol appku; v desktope namiesto toho
   // zobrazíme prihlasovaciu obrazovku (capture fáza dokumentu beží skôr než onclick appky).
   document.addEventListener('click', function (e) {
@@ -320,8 +319,13 @@ document.head.appendChild(st2);
     e.preventDefault();
     e.stopImmediatePropagation();
     e.stopPropagation();
+    try { sessionStorage.removeItem(SS_PICKED); } catch (e2) {} // aj prípadný reload zobrazí picker, nie prázdnu appku
     openPicker(true);
   }, true);
+
+  // ---------- ŠTART: prihlasovacia obrazovka VŽDY (aj pri jedinej firme) ----------
+  try { if (sessionStorage.getItem(SS_PICKED)) return; } catch (e) {}
+  document.addEventListener('DOMContentLoaded', function () { openPicker(false); });
 })();
 </script>
 <meta charset="UTF-8">
