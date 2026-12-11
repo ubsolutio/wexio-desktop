@@ -103,7 +103,7 @@ function showPrintPreview(html) {
   previewWindow.on('closed', () => { previewWindow = null; });
 }
 
-// v1.1.6 rev.4: natívna päta Electronu – kreslí sa na KAŽDEJ strane PDF úplne dole,
+// v1.1.9: logo wexio do PDF päty – footerTemplate nenačíta externé súúbory ani SVG z HTML päty,\n// preto inline base64 data URI (rovnaké logo ako WEXIO_LOGO_SVG na webe, 48×48 viewBox, kreslené 11×11 px)\nconst WEXIO_LOGO_B64 = 'PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0OCIgaGVpZ2h0PSI0OCIgdmlld0JveD0iMCAwIDQ4IDQ4Ij48Zz48cmVjdCB4PSI0IiB5PSIyNiIgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiBmaWxsPSIjMWUzYTVmIi8+PHJlY3QgeD0iMTkiIHk9IjE2IiB3aWR0aD0iMTAiIGhlaWdodD0iMTAiIGZpbGw9IiMzYjViZGIiLz48cmVjdCB4PSIzNCIgeT0iMjYiIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCIgZmlsbD0iIzFlM2E1ZiIvPjxyZWN0IHg9IjQiIHk9IjE0IiB3aWR0aD0iMTAiIGhlaWdodD0iOCIgZmlsbD0iIzNiNWJkYiIvPjxyZWN0IHg9IjE5IiB5PSIyOCIgd2lkdGg9IjEwIiBoZWlnaHQ9IjgiIGZpbGw9IiNmNTllMGIiLz48cmVjdCB4PSIzNCIgeT0iMTQiIHdpZHRoPSIxMCIgaGVpZ2h0PSI4IiBmaWxsPSIjM2I1YmRiIi8+PC9nPjwvc3ZnPg==';\n\n// v1.1.6 rev.4: natívna päta Electronu – kreslí sa na KAŽDEJ strane PDF úplne dole,
 // MIMO obsahu (v spodnom okraji), takže sa s obsahom nemôže prekrývať.
 // Position:fixed päta v CSS nefungovala: Chromium PDF ju opakoval per-strana,
 // ale Windows tlačový pipeline (wc.print) ju nakreslí len raz na konci plátna.
@@ -113,7 +113,7 @@ async function makePdf(wc) {
     printBackground: true, pageSize: 'A4',
     displayHeaderFooter: true, // v1.1.6 rev.4: natívna päta na každej strane
     headerTemplate: '<span></span>',
-    footerTemplate: '<div style="font-size:8.5px;color:#666;text-align:center;width:100%;">Vytvorené programom wexio – Skladová evidencia · www.wexio.sk</div>',
+    footerTemplate: '<div style="font-size:8.5px;color:#666;width:100%;display:flex;align-items:center;justify-content:center;gap:4px;">' +'<img src="data:image/svg+xml;base64,' + WEXIO_LOGO_B64 + '" style="height:11px;width:11px;" alt="wexio">' +'<span> Vytvorené programom wexio – Skladová evidencia · www.wexio.sk</span></div>',
     margins: { top: 0.39, right: 0.39, bottom: 0.55, left: 0.39 } // v1.1.6 rev.4: spodok 14 mm = priestor pre pätu
   });
 }

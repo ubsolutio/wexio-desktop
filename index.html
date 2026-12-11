@@ -35,7 +35,7 @@ document.head.appendChild(st2);
 // STABILNA verzia (tag vY.Y.Y, nie pre-release/draft), hore sa zobrazi pruh s odkazom
 // na stiahnutie. Odskrtnutie sa zapamata az do dalsej novej verzie. Offline = ticho.
 (function () {
-  var VER = '1.1.8'; // desktop verzia – pri kazdom vydani aktualizovat (rovnako ako package.json)
+  var VER = '1.1.9'; // desktop verzia – pri kazdom vydani aktualizovat (rovnako ako package.json)
   var REPO = 'ubsolutio/wexio-desktop';
   var LS_AT = 'wxUpdateCheckAt', LS_DISM = 'wxUpdateDismissed';
   function parseTag(t) { var m = /^v(\d+)\.(\d+)\.(\d+)$/.exec(String(t || '')); return m ? [+m[1], +m[2], +m[3]] : null; }
