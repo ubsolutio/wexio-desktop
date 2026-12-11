@@ -35,7 +35,7 @@ document.head.appendChild(st2);
 // STABILNA verzia (tag vY.Y.Y, nie pre-release/draft), hore sa zobrazi pruh s odkazom
 // na stiahnutie. Odskrtnutie sa zapamata az do dalsej novej verzie. Offline = ticho.
 (function () {
-  var VER = '1.1.5'; // desktop verzia – pri kazdom vydani aktualizovat (rovnako ako package.json)
+  var VER = '1.1.6'; // desktop verzia – pri kazdom vydani aktualizovat (rovnako ako package.json)
   var REPO = 'ubsolutio/wexio-desktop';
   var LS_AT = 'wxUpdateCheckAt', LS_DISM = 'wxUpdateDismissed';
   function parseTag(t) { var m = /^v(\d+)\.(\d+)\.(\d+)$/.exec(String(t || '')); return m ? [+m[1], +m[2], +m[3]] : null; }
@@ -456,6 +456,7 @@ document.head.appendChild(st2);
     body > div[id$="Overlay"], body > div[style*="position:fixed"][style*="inset:0"] { display:none !important; }
     #printArea { display:block !important; }
     /* päta výdajky (v1.14.001): vždy úplne dole, na každej vytlačenej strane */
+    @page { margin-bottom: 16mm; } /* v1.1.6: rezervované miesto pre pätu na každej strane – obsah sa nikdy neprekrýva s pätou */
     #printArea .docFooter { position: fixed; bottom: 2mm; left: 0; right: 0; } /* v1.1.1beta: od okraja po okraj */
   }
   /* ====== Témy vzhľadu: A = Clean Light, B = Dark Pro (pôvodná = bez atribútu) ====== */
