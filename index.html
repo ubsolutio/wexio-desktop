@@ -456,8 +456,8 @@ document.head.appendChild(st2);
     body > div[id$="Overlay"], body > div[style*="position:fixed"][style*="inset:0"] { display:none !important; }
     #printArea { display:block !important; }
     /* päta výdajky (v1.14.001): vždy úplne dole, na každej vytlačenej strane */
-    @page { margin-bottom: 16mm; } /* v1.1.6: rezervované miesto pre pätu na každej strane – obsah sa nikdy neprekrýva s pätou */
-    #printArea .docFooter { position: fixed; bottom: 2mm; left: 0; right: 0; } /* v1.1.1beta: od okraja po okraj */
+    @page { margin-bottom: 18mm; } /* v1.1.6 rev.2: rezervované miesto pre pätu na každej strane */
+    #printArea .docFooter { position: fixed; bottom: -16mm; left: 0; right: 0; } /* v1.1.6 rev.2: záporný bottom vysunie pätu do rezervovaného pásu POD obsahovú oblasť – Chromium kreslí fixed voči obsahovej oblasti, nie okraju papiera; obsah sa k nej nedostane */
   }
   /* ====== Témy vzhľadu: A = Clean Light, B = Dark Pro (pôvodná = bez atribútu) ====== */
   /* --- Variant A · Clean Light --- */
