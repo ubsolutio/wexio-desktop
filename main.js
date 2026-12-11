@@ -54,7 +54,10 @@ const TOOLBAR_CSS = `
     padding:28px 32px; box-shadow:0 4px 24px rgba(0,0,0,.18); }
   body { background:#eef2f7; }
 }
+body.wxPdf #printArea .docFooter { display:none !important; } /* v1.1.6 rev.4: päta kreslí natívny Electron footerTemplate, HTML päta sa v PDF skryje */
+body.wxPdf #printArea tfoot.docFoot { display:none !important; } /* v1.1.7: web v1.35.022+ má pätu v tfoot – v PDF/načiatanej ceste tiež skryť, kreslí ju natívny footerTemplate (inak by bola dvojitá) */
 @media print {
+  @page { size: A4; margin: 10mm 10mm 14mm 10mm !important; } /* v1.1.7: web appka si žiada @page margin 10mm – natívna päta ale potrebuje spodný okraj 14 mm, inak sa ohrýba; toto pravidlo sa vstrekne do náhľadu až PO app štýloch a má !important, preto vyhráva */
   #wxToolbar { display:none !important; }
   #printArea { display:block !important; margin:0 !important; padding:0 !important; box-shadow:none !important; max-width:none !important; }
   html, :root { background:#fff !important; } /* v1.1.0beta: inak sa okolo listu tlačil sivý rám (#f4f5f7 z :root) */
@@ -100,16 +103,41 @@ function showPrintPreview(html) {
   previewWindow.on('closed', () => { previewWindow = null; });
 }
 
+// v1.1.6 rev.4: natívna päta Electronu – kreslí sa na KAŽDEJ strane PDF úplne dole,
+// MIMO obsahu (v spodnom okraji), takže sa s obsahom nemôže prekrývať.
+// Position:fixed päta v CSS nefungovala: Chromium PDF ju opakoval per-strana,
+// ale Windows tlačový pipeline (wc.print) ju nakreslí len raz na konci plátna.
+async function makePdf(wc) {
+  await wc.executeJavaScript("document.body.classList.add('wxPdf')", true); // skryje HTML pätu
+  return await wc.printToPDF({
+    printBackground: true, pageSize: 'A4',
+    displayHeaderFooter: true, // v1.1.6 rev.4: natívna päta na každej strane
+    headerTemplate: '<span></span>',
+    footerTemplate: '<div style="font-size:8.5px;color:#666;text-align:center;width:100%;">Vytvorené programom wexio – Skladová evidencia · www.wexio.sk</div>',
+    margins: { top: 0.39, right: 0.39, bottom: 0.55, left: 0.39 } // v1.1.6 rev.4: spodok 14 mm = priestor pre pätu
+  });
+}
+
 async function savePdf(wc) {
   try {
-    // v1.1.1: A4 (doteraz vychádzal US Letter!) + okraje ~10 mm – rovnaké ako tlač z webovej verzie
-    const buf = await wc.printToPDF({ printBackground: true, pageSize: 'A4',
-    margins: { top: 0.39, right: 0.39, bottom: 0.39, left: 0.39 } });
+    const buf = await makePdf(wc);
     const r = await dialog.showSaveDialog(BrowserWindow.fromWebContents(wc), {
       title: 'Uložiť ako PDF', defaultPath: 'wexio-doklad.pdf',
       filters: [{ name: 'PDF', extensions: ['pdf'] }]
     });
     if (r && !r.canceled && r.filePath) fs.writeFileSync(r.filePath, buf);
+  } catch (e) {}
+}
+
+// v1.1.6 rev.4: Tlačiť = vygeneruje PDF (s pätou na každej strane) a otvorí ho
+// v predvolenom PDF prehliadači, odkiaľ sa tlačí. Priame wc.print (systémová
+// tlač) by pätu nakreslilo len raz na konci dokumentu (Windows pipeline).
+async function printViaPdf(wc) {
+  try {
+    const buf = await makePdf(wc);
+    const tmp = path.join(app.getPath('temp'), 'wexio-tlac.pdf');
+    fs.writeFileSync(tmp, buf);
+    shell.openPath(tmp);
   } catch (e) {}
 }
 
@@ -180,8 +208,7 @@ function createWindow() {
 ipcMain.on('wexio-print', (e, html) => { showPrintPreview(html); });
 ipcMain.on('wexio-preview', (e, action) => {
   const wc = e.sender;
-  if (action === 'print') { wc.print({ silent: false, printBackground: true, // v1.1.1: A4 + okraje ako web
-        pageSize: 'A4', margins: { marginType: 'custom', top: 38, right: 38, bottom: 38, left: 38 } }); }
+  if (action === 'print') { printViaPdf(wc); } /* v1.1.6 rev.4: tlač cez PDF – päta na každej strane */
   else if (action === 'pdf') { savePdf(wc); }
   else if (action === 'close') { const w = BrowserWindow.fromWebContents(wc); if (w) w.close(); }
 });

@@ -6,328 +6,6 @@
 <!doctype html>
 <html lang="sk">
 <head>
-<script>
-// ====== wexio-desktop: offline shim (iba desktop verzia, web verzia toto nema) ======
-window.NAS_MODE = true; // odomkne vsetky funkcie (ako plan Legend) – vsetko bezi lokalne
-try {
-  if (!localStorage.getItem('skladSession')) localStorage.setItem('skladSession', JSON.stringify({role:'company',cid:'local',name:'Desktop',until:'',calc:true,plan:'legend',planName:'Legend',planUntil:'',planCards:0,planMoves:0,e2ee:null,sid:'local',token:'local'}));
-  // v1.0.7: cookie banner sa v desktop verzii nezobrazi (žiadne cookies sa nezbierajú, appka bezi lokalne)
-  if (!localStorage.getItem('wexioConsent')) localStorage.setItem('wexioConsent', JSON.stringify({necessary:true, stats:false, ts:new Date().toISOString()}));
-} catch(e) {}
-// v1.1.0beta: v desktope skryjeme funkcie, ktoré sú určené len pre webovú/server verziu
-// (API kľúče, zmena hesla, Google účet a záloha na Google Disk, predplatné, odhlásenie)
-document.addEventListener('DOMContentLoaded', function () {
-  var st = document.createElement('style');
-  st.textContent = ''
-    + '#planBtn, #accessUntil { display:none !important; }' // v1.1.4beta2: #logoutBtn ODKRYTÝ – slúži na prepnutie firmy (potlašíme jeho onclick nižšie)
-    + '.card:has(#apiKeyList), .card:has(#akCreate), .card:has(#gdcConnectBtn), .card:has(#gdcDisconnectBtn), .card:has(#gdcBackupBtn), .card:has(#gdConnectBtn), .card:has(#gdBackupBtn), .card:has(#pwChangeBtn),'
-    + ' .card:has(#ggMeStatus), .card:has(#ggMeUnlink), .card:has(#e2eeOnBtn), .card:has(#e2eeOffBtn), .card:has(#e2eeSeedBtn), .card:has(#e2eePwBtn) { display:none !important; }';
-  document.head.appendChild(st);
-});
-// v1.1.1beta: pruh s aktualizaciou sa nikdy netlaci
-var st2 = document.createElement('style');
-st2.textContent = '@media print { #wxUpdateBar { display:none !important; } }';
-document.head.appendChild(st2);
-</script>
-<script>
-// ====== wexio-desktop v1.1.1beta: kontrola aktualizacii ======
-// Kazdych 24 h sa zpyta GitHub API na vydania repa wexio-desktop. Ak existuje NOVŠIA
-// STABILNA verzia (tag vY.Y.Y, nie pre-release/draft), hore sa zobrazi pruh s odkazom
-// na stiahnutie. Odskrtnutie sa zapamata az do dalsej novej verzie. Offline = ticho.
-(function () {
-  var VER = '1.1.6'; // desktop verzia – pri kazdom vydani aktualizovat (rovnako ako package.json)
-  var REPO = 'ubsolutio/wexio-desktop';
-  var LS_AT = 'wxUpdateCheckAt', LS_DISM = 'wxUpdateDismissed';
-  function parseTag(t) { var m = /^v(\d+)\.(\d+)\.(\d+)$/.exec(String(t || '')); return m ? [+m[1], +m[2], +m[3]] : null; }
-  function parseVer(v) { var m = /^(\d+)\.(\d+)\.(\d+)/.exec(v); return m ? [+m[1], +m[2], +m[3]] : [0, 0, 0]; }
-  function isNewer(a, b) { for (var i = 0; i < 3; i++) { if (a[i] !== b[i]) return a[i] > b[i]; } return false; }
-  function showBar(tag, url) {
-    try { if (localStorage.getItem(LS_DISM) === tag) return; } catch (e) {}
-    var bar = document.createElement('div');
-    bar.id = 'wxUpdateBar';
-    bar.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99998;'
-      + 'background:#1e3a5f;color:#fff;padding:10px 16px;border-radius:10px;'
-      + 'box-shadow:0 6px 24px rgba(0,0,0,.35);font:600 13.5px system-ui,sans-serif;'
-      + 'display:flex;align-items:center;gap:12px;max-width:92%';
-    var txt = document.createElement('span');
-    txt.textContent = '\u2b07\ufe0f Je vonku nov\u00e1 verzia ' + tag + ' \u2013 odpor\u00fa\u010dame stiahnu\u0165.';
-    var bGet = document.createElement('button');
-    bGet.textContent = 'Stiahnu\u0165';
-    bGet.style.cssText = 'cursor:pointer;border:none;border-radius:6px;padding:7px 14px;font:600 13px system-ui,sans-serif;background:#3b82f6;color:#fff';
-    bGet.onclick = function () { window.open(url, '_blank'); };
-    var bNo = document.createElement('button');
-    bNo.textContent = '\u2716';
-    bNo.title = 'T\u00e1to verzia ma nezauj\u00edma';
-    bNo.style.cssText = 'cursor:pointer;border:none;background:transparent;color:#fff;font:600 15px system-ui,sans-serif;padding:4px';
-    bNo.onclick = function () { try { localStorage.setItem(LS_DISM, tag); } catch (e) {} bar.remove(); };
-    bar.appendChild(txt); bar.appendChild(bGet); bar.appendChild(bNo);
-    document.body.appendChild(bar);
-  }
-  function check() {
-    try {
-      var at = Number(localStorage.getItem(LS_AT) || 0);
-      if (Date.now() - at < 864e5) return;
-      localStorage.setItem(LS_AT, String(Date.now()));
-    } catch (e) {}
-    fetch('https://api.github.com/repos/' + REPO + '/releases?per_page=100', { headers: { Accept: 'application/vnd.github+json' } })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (list) {
-        if (!list || !list.forEach) return;
-        var best = null, bestV = null;
-        list.forEach(function (rel) {
-          if (rel.draft || rel.prerelease) return; // len stabilne vydania, betu neponukame
-          var v = parseTag(rel.tag_name);
-          if (!v) return;
-          if (!bestV || isNewer(v, bestV)) { bestV = v; best = rel; }
-        });
-        if (best && isNewer(bestV, parseVer(VER))) {
-          showBar(best.tag_name, best.html_url || ('https://github.com/' + REPO + '/releases/latest'));
-        }
-      })
-      .catch(function () {}); // offline / zablokovany pristup = nic sa nezobrazi
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', check);
-  else setTimeout(check, 1500);
-})();
-</script>
-<script>
-// ====== wexio-desktop v1.0.10: vlastna napoveda pre polia s "list" (datalist) ======
-// Electron nespолahlivo zobrazi <datalist> a moze blokovat pisanie do pola
-// (odberatel vo vydajkach/cenovych ponukach). V desktop verzii nahradzame
-// nativny datalist vlastnou napovedou – volny text ide pisat vzdy.
-(function () {
-  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
-  function attach(input) {
-    if (input.__wxAuto) return;
-    var listId = input.getAttribute('list');
-    input.removeAttribute('list');
-    input.__wxAuto = true;
-    var box = document.createElement('div');
-    box.style.cssText = 'display:none;position:absolute;z-index:99999;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 10px 30px rgba(15,23,42,.22);max-height:220px;overflow:auto;font:13px system-ui,sans-serif';
-    document.body.appendChild(box);
-    function options() {
-      var dl = document.getElementById(listId);
-      if (!dl) return [];
-      return Array.prototype.slice.call(dl.options).map(function (o) { return o.value || o.text; });
-    }
-    function hide() { box.style.display = 'none'; }
-    function show() {
-      var v = input.value.trim().toLowerCase();
-      var all = options();
-      var list = (!v ? all : all.filter(function (o) { return o.toLowerCase().indexOf(v) !== -1; })).slice(0, 30);
-      if (!list.length) return hide();
-      box.innerHTML = list.map(function (o) { return '<div style="padding:7px 12px;cursor:pointer">' + esc(o) + '</div>'; }).join('');
-      Array.prototype.forEach.call(box.children, function (d) {
-        d.onmousedown = function (ev) {
-          ev.preventDefault();
-          input.value = d.textContent;
-          hide();
-          input.dispatchEvent(new Event('input', { bubbles: true }));
-        };
-      });
-      var r = input.getBoundingClientRect();
-      box.style.left = Math.max(8, r.left) + 'px';
-      box.style.top = (r.bottom + (window.scrollY || 0) + 2) + 'px';
-      box.style.minWidth = Math.max(180, r.width) + 'px';
-      box.style.display = 'block';
-    }
-    input.addEventListener('focus', show);
-    input.addEventListener('input', show);
-    input.addEventListener('blur', function () { setTimeout(hide, 180); });
-    input.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
-  }
-  function scan() { Array.prototype.forEach.call(document.querySelectorAll('input[list]'), attach); }
-  function boot() {
-    scan();
-    new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
-})();
-</script>
-<script>
-// ====== wexio-desktop v1.1.4beta3: viac firiem – VŠETKA správa na prihlasovacej obrazovke ======
-// Obrazovka firmy = jediné miesto správy firiem (žiadne Nastavenia):
-//  - zobrazí sa VŽDY pri štarte appky (aj pri jedinej firme) a po kliknutí na 🚪
-//  - klik na firmu = prihlásenie; ➕ Vytvoriť novú firmu; 🗑 Vymazať firmu (koše pri firmách,
-//    pred vymazaním možnosť vyexportovať zálohu celej firmy)
-(function () {
-  var LS_SES = 'skladSession', SS_PICKED = 'wxCompanyPicked';
-  var LOGO = '<svg width="64" height="64" viewBox="0 0 48 48" style="display:block">'
-    + '<rect x="4" y="14" width="10" height="8" fill="#3b5bdb"/>'
-    + '<rect x="19" y="16" width="10" height="10" fill="#3b5bdb"/>'
-    + '<rect x="34" y="14" width="10" height="8" fill="#3b5bdb"/>'
-    + '<rect x="4" y="26" width="10" height="10" fill="#1e3a5f"/>'
-    + '<rect x="19" y="28" width="10" height="8" fill="#f59e0b"/>'
-    + '<rect x="34" y="26" width="10" height="10" fill="#1e3a5f"/></svg>';
-  var COMPANIES = [], CAN_SKIP = false, DEL_MODE = false, DEL_TARGET = null;
-  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-  function ses() { try { return JSON.parse(localStorage.getItem(LS_SES) || '{}') || {}; } catch (e) { return {}; } }
-  function setSesCompany(c) { try { var s = ses(); s.cid = c.id; s.name = c.name; localStorage.setItem(LS_SES, JSON.stringify(s)); } catch (e) {} }
-  function markPicked() { try { sessionStorage.setItem(SS_PICKED, '1'); } catch (e) {} }
-  function apiCompanies(fn) { return fetch('api.php?fn=' + fn, { method: 'POST' }).then(function (r) { return r.json(); }); }
-  function fetchCompanies() { return fetch('api.php?fn=wxcompanies').then(function (r) { return r.ok ? r.json() : null; }); }
-  function fileFromName(n) {
-    var f = String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()
-      .replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[-.]+|[-]+$/g, '');
-    if (!f) f = 'firma';
-    return f + '.json';
-  }
-  function enterCompany(c) { // prihlásenie do firmy
-    setSesCompany(c);
-    markPicked();
-    location.reload();
-  }
-  function openPicker(canSkip) {
-    CAN_SKIP = !!canSkip;
-    DEL_MODE = false; DEL_TARGET = null;
-    fetchCompanies().then(function (j) {
-      if (!j || !j.companies) return;
-      COMPANIES = j.companies;
-      renderPicker();
-    }).catch(function () {});
-  }
-  function downloadBackup(c, cb) { // export celej firmy (JSON), používateľ si vyberie kam ho uloží
-    fetch('api.php?fn=backup&cid=' + encodeURIComponent(c.id)).then(function (r) { return r.ok ? r.text() : null; }).then(function (txt) {
-      try {
-        var blob = new Blob([txt || '{}'], { type: 'application/json' });
-        var a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'zaloha-' + String(c.file || 'firma').replace(/\.json$/i, '') + '-' + new Date().toISOString().slice(0, 10) + '.json';
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
-      } catch (e) {}
-      if (cb) setTimeout(cb, 600); // počkaj kým sa stiahnutie spustí
-    });
-  }
-  function doDelete(c) {
-    apiCompanies('wxcompanydel&id=' + encodeURIComponent(c.id)).then(function (j) {
-      if (!j || !j.ok) { alert('✗ ' + ((j && j.error) || 'Zmazanie sa nepodarilo.')); return; }
-      DEL_TARGET = null;
-      openPicker(CAN_SKIP);
-    });
-  }
-  function renderPicker() {
-    var companies = COMPANIES;
-    var first = companies.length === 0;
-    var old = document.getElementById('wxCompanyPicker');
-    if (old) old.remove();
-    var ov = document.createElement('div');
-    ov.id = 'wxCompanyPicker';
-    ov.style.cssText = 'position:fixed;inset:0;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
-    var rows;
-    if (DEL_MODE) {
-      rows = companies.map(function (c, i) {
-        return '<div style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:0 0 8px;padding:10px 12px;border:1px solid #f3d7d7;border-radius:10px;background:#fdf6f6">'
-          + '<span style="font-size:18px">🏢</span>'
-          + '<span style="flex:1"><b style="font-size:13.5px">' + esc(c.name) + '</b>'
-          + '<br><span class="muted" style="font-size:11px">' + esc(c.file) + (c.hasData === false ? ' · <i>bez dát</i>' : '') + '</span></span>'
-          + '<button class="wxTrash" data-i="' + i + '" title="Vymazať firmu ' + esc(c.name) + '" style="cursor:pointer;border:none;border-radius:8px;padding:7px 10px;font-size:15px;background:#fee2e2;color:#b91c1c">🗑</button>'
-          + '</div>';
-      }).join('');
-    } else {
-      rows = companies.map(function (c, i) {
-        return '<button class="wxcPick" data-i="' + i + '" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:0 0 8px;padding:11px 14px;border:1px solid #e2e6ee;border-radius:10px;background:#f8f9fc;cursor:pointer;font:inherit">'
-          + '<span style="font-size:18px">🏢</span>'
-          + '<span style="flex:1"><b style="font-size:13.5px">' + esc(c.name) + '</b>'
-          + '<br><span class="muted" style="font-size:11px">' + esc(c.file) + (c.hasData === false ? ' · <i>bez dát</i>' : '') + '</span></span>'
-          + '<span style="color:#3b5bdb;font-weight:700">→</span></button>';
-      }).join('');
-    }
-    var confirmBox = '';
-    if (DEL_TARGET) {
-      confirmBox = '<div style="margin:4px 0 8px;padding:12px;border:1px solid #f3d7d7;border-radius:10px;background:#fff7f7;text-align:left">'
-        + '<b style="font-size:13px">Vymazať firmu „' + esc(DEL_TARGET.name) + '“?</b>'
-        + '<p class="muted" style="font-size:11.5px;margin:6px 0 10px">Pred vymazaním si môžete uložiť zálohu celých dát firmy (Dátový súbor aj tak ostane v priečinku s dátami.)</p>'
-        + '<button class="btn" id="wxBackupDel" style="width:100%;padding:9px">💾 Vytvoriť zálohu a vymazať</button>'
-        + '<button class="btn danger" id="wxJustDel" style="width:100%;padding:9px;margin-top:6px">🗑 Vymazať bez zálohy</button>'
-        + '<button class="btn sec" id="wxDelCancel" style="width:100%;padding:8px;margin-top:6px">Zrušiť</button>'
-        + '</div>';
-    }
-    ov.innerHTML = '<div style="background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.35);max-width:380px;width:100%;padding:26px 26px 20px;text-align:center">'
-      + '<div style="width:64px;height:64px;margin:2px auto 6px">' + LOGO + '</div>'
-      + '<h2 style="margin:0;font-size:32px;font-weight:800;letter-spacing:-1px;color:#1e3a5f">wexio</h2>'
-      + '<p style="margin:2px 0 4px;font-size:12.5px;font-weight:600;color:#3b5bdb;letter-spacing:.5px">Stock smart. Sell more.</p>'
-      + (first
-          ? '<p class="muted" style="margin:0 0 14px;font-size:12px">Vitajte! Založte svoju prvú firmu</p>'
-          : '<p class="muted" style="margin:0 14px 0 0;font-size:12px;display:inline-block">' + (DEL_MODE ? 'Kliknite na 🗑 pri firme, ktorú chcete vymazať' : 'Vyberte firmu, ktorú chcete otvoriť') + '</p>'
-            + (DEL_MODE ? '<button class="btn sec" id="wxDelOff" style="display:inline-block;margin:0 0 0 8px;font-size:12px;padding:5px 10px">✕ Vymazávanie</button>' : ''))
-      + (first ? '' : '<div style="max-height:44vh;overflow:auto;margin-top:10px">' + rows + '</div>')
-      + confirmBox
-      + (DEL_TARGET ? '' : '<div style="border-top:1px solid #e5e7eb;margin:12px 0 10px"></div>'
-        + '<button class="btn sec" id="wxNewCompany" style="width:100%;padding:9px;display:' + (first ? 'none' : 'block') + '">➕ Vytvoriť novú firmu</button>'
-        + (first || DEL_MODE ? '' : '<button class="btn sec" id="wxDelMode" style="width:100%;padding:9px;margin-top:6px;border-color:#b91c1c;color:#b91c1c">🗑 Vymazať firmu</button>'))
-      + '<div id="wxNewForm" style="display:' + (first ? 'block' : 'none') + ';margin-top:12px;text-align:left">'
-      + '<div class="field"><label>Názov firmy</label><input id="wxNcName" style="width:100%;padding:7px 9px;font:inherit"></div>'
-      + '<div class="field" style="margin-top:8px"><label>Dátový súbor</label><input id="wxNcFile" style="width:100%;padding:7px 9px;font:inherit"></div>'
-      + '<div id="wxNcErr" style="color:#b91c1c;font-size:12px;min-height:16px;margin-top:6px"></div>'
-      + '<button class="btn" id="wxNcCreate" style="width:100%;padding:9px;margin-top:2px">Vytvoriť firmu</button>'
-      + '</div>'
-      + (CAN_SKIP && !first ? '<a href="#" id="wxSkip" style="display:block;margin-top:12px;font-size:12px;color:#6b7280;text-decoration:none">Pokračovať s firmou ' + esc(ses().name || '…') + '</a>' : '')
-      + '</div>';
-    document.body.appendChild(ov);
-
-    Array.prototype.forEach.call(ov.querySelectorAll('.wxcPick'), function (b) {
-      b.onmouseenter = function () { b.style.borderColor = '#3b5bdb'; b.style.background = '#eef2fd'; };
-      b.onmouseleave = function () { b.style.borderColor = '#e2e6ee'; b.style.background = '#f8f9fc'; };
-      b.onclick = function () { enterCompany(companies[Number(b.dataset.i)]); };
-    });
-    Array.prototype.forEach.call(ov.querySelectorAll('.wxTrash'), function (b) {
-      b.onclick = function () { DEL_TARGET = companies[Number(b.dataset.i)]; renderPicker(); };
-    });
-    var delOff = ov.querySelector('#wxDelOff');
-    if (delOff) delOff.onclick = function () { DEL_MODE = false; DEL_TARGET = null; renderPicker(); };
-    var delMode = ov.querySelector('#wxDelMode');
-    if (delMode) delMode.onclick = function () { DEL_MODE = true; renderPicker(); };
-    if (DEL_TARGET) {
-      var t = DEL_TARGET;
-      ov.querySelector('#wxBackupDel').onclick = function () { downloadBackup(t, function () { doDelete(t); }); };
-      ov.querySelector('#wxJustDel').onclick = function () { doDelete(t); };
-      ov.querySelector('#wxDelCancel').onclick = function () { DEL_TARGET = null; renderPicker(); };
-    }
-    var newBtn = ov.querySelector('#wxNewCompany'), nf = ov.querySelector('#wxNewForm'),
-        nm = ov.querySelector('#wxNcName'), nfF = ov.querySelector('#wxNcFile'),
-        nErr = ov.querySelector('#wxNcErr');
-    if (newBtn) newBtn.onclick = function () {
-      DEL_MODE = false; DEL_TARGET = null;
-      nf.style.display = 'block'; newBtn.style.display = 'none';
-      nm.value = ''; nfF.value = ''; nErr.textContent = ''; nm.focus();
-    };
-    nm.oninput = function () { nfF.value = fileFromName(nm.value); };
-    ov.querySelector('#wxNcCreate').onclick = function () {
-      var name = nm.value.trim(), file = nfF.value.trim() || fileFromName(name);
-      if (!name) { nErr.textContent = 'Zadajte názov firmy.'; return; }
-      apiCompanies('wxcompanysave&name=' + encodeURIComponent(name) + '&file=' + encodeURIComponent(file)).then(function (j) {
-        if (!j || !j.ok) { nErr.textContent = (j && j.error) || 'Nepodarilo sa vytvoriť firmu.'; return; }
-        openPicker(CAN_SKIP); // po vytvorení NASPÄŤ na prihlasovaciu obrazovku (žiadne automatické prihlásenie)
-      });
-    };
-    var skip = ov.querySelector('#wxSkip');
-    if (skip) skip.onclick = function (e) { e.preventDefault(); markPicked(); ov.remove(); };
-  }
-
-  // ---------- ODHLÁSENIE (🚪) = návrat na prihlasovaciu obrazovku ----------
-  // v1.1.4beta4 FIX: tento listener MUSÍ byť registrovaný VŽDY (pred early-return nižšie) –
-  // v beta3 bol za ním, takže po prihlásení do firmy (nastavený SS_PICKED) sa return vykonal
-  // skôr a klik na 🚪 prebehol pôvodným skladLogout → vymazaná session → prázdna appka.
-  // Pôvodné skladLogout by vymazal session a reloadol appku; v desktope namiesto toho
-  // zobrazíme prihlasovaciu obrazovku (capture fáza dokumentu beží skôr než onclick appky).
-  document.addEventListener('click', function (e) {
-    var btn = e.target && e.target.closest ? e.target.closest('#logoutBtn') : null;
-    if (!btn) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    e.stopPropagation();
-    try { sessionStorage.removeItem(SS_PICKED); } catch (e2) {} // aj prípadný reload zobrazí picker, nie prázdnu appku
-    openPicker(true);
-  }, true);
-
-  // ---------- ŠTART: prihlasovacia obrazovka VŽDY (aj pri jedinej firme) ----------
-  try { if (sessionStorage.getItem(SS_PICKED)) return; } catch (e) {}
-  document.addEventListener('DOMContentLoaded', function () { openPicker(false); });
-})();
-</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Skladová evidencia</title>
@@ -456,8 +134,14 @@ document.head.appendChild(st2);
     body > div[id$="Overlay"], body > div[style*="position:fixed"][style*="inset:0"] { display:none !important; }
     #printArea { display:block !important; }
     /* päta výdajky (v1.14.001): vždy úplne dole, na každej vytlačenej strane */
-    @page { margin-bottom: 18mm; } /* v1.1.6 rev.2: rezervované miesto pre pätu na každej strane */
-    #printArea .docFooter { position: fixed; bottom: -16mm; left: 0; right: 0; } /* v1.1.6 rev.2: záporný bottom vysunie pätu do rezervovaného pásu POD obsahovú oblasť – Chromium kreslí fixed voči obsahovej oblasti, nie okraju papiera; obsah sa k nej nedostane */
+    @page { size: A4; margin: 10mm; } /* v1.35.019: zámok geometrie pre výpočet strán (obsah 190x277mm = 718x1047 px) */
+    /* v1.35.022: päta dokladov je v tfoot.docFoot (opakovanie dole na každej strane); absolútne .docFooter z v1.35.021 nefungovalo pri viacstranových dokladoch – odstránené */
+    /* v1.35.015: päta výkazu služieb = opakujúci sa tfoot tabuľky – kreslí sa v layoute na KAŽDEJ strane, v každom tlačovom pipeline (aj Microsoft Print to PDF, aj fyzická tlačiareň) */
+    #printArea tfoot.docFoot td { border: 0 !important; text-align: center; font-size: 10px; color: #777; padding: 4px 0 0 0; }
+    #printArea tfoot.docFoot td .wxFootInner { border-top: 1px solid #d7dce1; padding-top: 5px; }
+    /* v1.35.020: výplňový riadok na odsunutie päty – absolútne bez borderov a pozadia, aby pri zlome strany nevznikla čierna čiara */
+    #printArea td.wxSpacer, #printArea tr td.wxSpacer { border: 0 !important; background: transparent !important; box-shadow: none !important; }
+    #printArea tfoot.docFoot, #printArea tfoot.docFoot tr, #printArea tfoot.docFoot td { border: 0 !important; background: transparent !important; break-inside: avoid; page-break-inside: avoid; }
   }
   /* ====== Témy vzhľadu: A = Clean Light, B = Dark Pro (pôvodná = bez atribútu) ====== */
   /* --- Variant A · Clean Light --- */
@@ -585,7 +269,7 @@ document.head.appendChild(st2);
     </svg>
     wexio – skladová evidencia
   </h1>
-  <span id="saveState">Načítavam…</span> <span id="appVersion" title="Verzia programu" style="font-size:11px;opacity:.6;white-space:nowrap">v1.35.010</span>
+  <span id="saveState">Načítavam…</span> <span id="appVersion" title="Verzia programu" style="font-size:11px;opacity:.6;white-space:nowrap">v1.35.023</span>
   <div style="margin-left:auto;position:relative">
     <button class="btn sec" id="themeBtn" style="font-size:14px" title="Vzhľad (klik = ďalšia téma)">🎨</button><button class="btn sec" id="langBtn" style="font-size:13px" title="Jazyk / Language">🇸🇰</button><span id="themeLbl" style="font-size:11px;opacity:.85;margin-right:10px"></span><span id="accessUntil" style="font-size:11px"></span><button class="btn sec" id="planBtn" style="font-size:12.5px;display:none" title="Predplatné a platba">💳 Predplatné</button>
     <button class="btn sec" id="logoutBtn" style="font-size:14px;display:none" title="Odhlásiť">🚪</button>
@@ -2415,7 +2099,7 @@ var qrcode = function() {
 // ====== Dátový model ======
 // state = { dph: 23, items: [{id, name, unit, salePrice}], docs: [{id, type:'P'|'V', date, partner, ref, lines:[{itemId, qty, price}]}] }
 // Sklad: qty a vážená priemerná nákupná cena sa počíta z dokladov (príjemky pridávajú, výdajky odoberajú).
-const APP_VERSION = 'v1.35.010';
+const APP_VERSION = 'v1.35.023'; // v1.35.023: doklady – presná simulácia stránkovania po riadkoch (v022 počítala obsah ako jeden blok arealita bola o ~200 px dlhšia kvôli zlomom riadkov); ak sa päta po obsahu na poslednú stranu nezmestí, čistá strana sa vyplní a päta skončí DOLE (nie v strede) // v1.35.022: vydajka/prijemka/CP/faktura – pata v tlaci dole na KAZDEJ strane: obsah v tabulke .docWrap, pata v tfoot.docFoot (rovnaky mechanizmus ako vykaz); na poslednej strane ju dole pritlaci merana vypln. Stare absolutne .docFooter (v021) nefungovalo pri viacstranovych dokladoch // v1.35.021: výkaz – päta na poslednej strane nižšie (rezerva 20 px namiesto 40); výdajka/príjemka/CP/faktúra – päta v tlači pripnutá na spodok listu (absolútne v .doc s min-height 277 mm) // v1.35.020: výkaz služieb – odsunutie päty bez artefaktov: väčšia bezpečnostná rezerva (40 px), malá výplň sa nevkladá, výplňový riadok bez borderov a pozadia (zmizne čierna čiara pod pätou a prázdna tretia strana) // v1.35.019: výkaz služieb – appka si pred tlačou vypočíta chýbajúce miesto na strane a odsunie pätu na spodok listu; PDF tlačidlo odstránené // v1.35.018: výkaz služieb – nové tlačidlo „Uložiť PDF“: päta zaručene úplne dole na každej strane; podpisu vrátený pôvodný priestor // v1.35.017: výkaz služieb – poznámka a podpis presunuté do tabuľky, tfoot päta tak je na poslednej strane POD podpisom // v1.35.016: HOTFIX – nedefinovaná foot_html v tfoot páte spadla tlač výkazu; obsah päty inline // v1.35.015: výkaz služieb – päta na KAŽDEJ strane cez opakujúci sa tfoot (fixed päta sa v novom Chromium už neopakuje) // v1.35.012: Služby – vymazanie označených; v1.35.011: qty na 4 des. miesta
 try { var _avEl = document.getElementById('appVersion'); if (_avEl) _avEl.textContent = APP_VERSION; } catch (e) {} // v1.35.009: verzia v hlavičke sa vždy zobrazí podľa APP_VERSION // v1 = rok 2026; druhý pár = funkčné zmeny; tretí = opravy chýb // v1 = rok 2026; druhý pár = funkčné zmeny; tretí = opravy chýb
 let state = { dph: 23, dphRates: [0,5,10,19,20,23], items: [], docs: [], partners: [], company: {}, companyLogo: '', trash: {items: [], docs: [], partners: []}, alertMargin: 20, closedYears: [], dopravaOn: false, transport: [], sluzbaTypy: [] }; // v1.35.002: typy služieb
 // zoznam sadzieb DPH (ide pridať/odobrať v Nastaveniach – ak sa sadzba v minulosti/zákone zmení)
@@ -2662,7 +2346,7 @@ const fmt = (n, d=2) => {
   const p = s.split('.');
   return groupThousands(p[0]) + (p.length > 1 ? ',' + p[1] : '');
 };
-const fmtQty = (n) => { // v1.1.5 (web v1.35.011): množstvo služieb na 4 desatinné miesta (bez koncových núl)
+const fmtQty = (n) => { // v1.35.011: množstvo služieb na 4 desatinné miesta (bez koncových núl)
   const v = Math.round((Number(n)||0)*10000)/10000;
   let s = fmt(Math.abs(v), 4); while (s.endsWith('0')) s = s.slice(0,-1); if (s.endsWith(',')) s = s.slice(0,-1);
   return (v < 0 ? '-' : '') + s;
@@ -2759,7 +2443,6 @@ async function loadState() {
 let saveTimer = null;
 let skladRev = 0; // zámok proti súbežnej editácii (v1.05.000): verzia dát, ktorú má appka načítanú
 function saveState() {
-  stockDirty(); // v1.1.0beta: zmena dát ruší cache skladových stavov
   if (backend === 'local') {
     localStorage.setItem('skladState', JSON.stringify(state));
     setSaveState('✓ Uložené lokálne', 'ok');
@@ -2821,7 +2504,7 @@ function setSaveState(txt, cls) {
 // ====== Výpočty skladu (FIFO) ======
 // Vráti {id: {qty, avgPrice, lastPrice, value, layers}}
 // FIFO: výdajky odoberajú z najstarších príjemok; priemerná cena = vážený priemer zostatkových vrstiev.
-function computeStockRaw(upTo, wh) { // upTo = ISO dátum (voliteľné): skladový stav k tomu dňu; wh = id skladu (voliteľné): stav len pre tento sklad, null = celá firma (v1.15.000)
+function computeStock(upTo, wh) { // upTo = ISO dátum (voliteľné): skladový stav k tomu dňu; wh = id skladu (voliteľné): stav len pre tento sklad, null = celá firma (v1.15.000)
   const docs = [...state.docs].sort((a,b) => ((a.date||'')+(a.time||'')).localeCompare((b.date||'')+(b.time||'')) || (a.id<b.id?-1:1));
   // vynulovanie množstva služieb po uzavretí roku: počítajú sa len pohyby po poslednom uzavretom roku
   const closedNums = (state.closedYears||[]).map(Number).filter(n => !isNaN(n));
@@ -2884,19 +2567,6 @@ function computeStockRaw(upTo, wh) { // upTo = ISO dátum (voliteľné): skladov
     s.avgPrice = s.qty > 1e-9 ? s.value / s.qty : (s.lastPrice || 0);
   }
   return stock;
-}
-// v1.1.0beta: cache výsledkov computeStock – prepnutie medzi sekciami pri veľkom počte dokladov
-// už neprepočítava celý FIFO replay zakaždým; cache sa zruší pri každej zmene dát (stockDirty).
-let _stockCacheEpoch = 0;
-const _stockCache = new Map();
-function stockDirty() { _stockCacheEpoch++; _stockCache.clear(); }
-function computeStock(upTo, wh) {
-  const k = (upTo || '') + '\u0001' + (wh || '');
-  const hit = _stockCache.get(k);
-  if (hit && hit.epoch === _stockCacheEpoch) return hit.val;
-  const v = computeStockRaw(upTo, wh);
-  _stockCache.set(k, { epoch: _stockCacheEpoch, val: v });
-  return v;
 }
 function margin(salePrice, avgPrice) {
   // prirážka k nákupu: nákup 100 + 30 % prirážky = predaj 130 → marža 30 %
@@ -3211,7 +2881,6 @@ let whTrFrom = null, whTrTo = null; // zdrojový a cieľový sklad presunu
 let whTrRows = []; // riadky presunu: [{name, qty}]
 let docYearFilter = (new Date()).getFullYear(); // filter pohybov podľa roku (0 = všetky roky)
 let fakFilter = { smer: 'F', partner: '', stav: '', text: '', mesiace: true }; // v1.35.004: smer vždy F alebo FI (bez miešania), rok rieši docYearFilter
-let docRowsLimit = 100; // v1.1.0beta: koľko dokladov vykresliť naraz (zvyšuje sa tlačidlom „Zobraziť viac“)
 let statYear = (new Date()).getFullYear(); // rok v Štatistikách // či je otvorené okno nového dokladu
 let statCustSort = {key: 'sum', dir: -1}; // zoraďovanie zoznamu odberateľov
 let statSupSort = {key: 'sum', dir: -1}; // zoraďovanie zoznamu dodávateľov
@@ -3616,11 +3285,6 @@ function renderDocs(section = 'pohyby') {
     if (typeof va === 'string' && typeof vb === 'string') return collDoc.compare(va, vb) * docSortDir;
     return ((va||0) - (vb||0)) * docSortDir;
   });
-  // v1.1.0beta: stránkovanie – pri veľkom počte dokladov vykreslíme len prvých docRowsLimit,
-  // zvyšok po kliknutí na „Zobraziť viac“ (prepnutie sekcií zostane rýchle aj pri tisícoch pohybov)
-  const docsTotal = docs.length;
-  const docsShown = docs.slice(0, docRowsLimit);
-  docs.length = 0; docs.push(...docsShown);
   const rowsSum = docs.map(d => {
     const sum = d.lines.reduce((t,l)=> t + (Number(l.qty)||0)*(Number(l.price)||0), 0);
     const sumVat = vatOn() ? d.lines.reduce((t,l)=> {
@@ -3838,7 +3502,6 @@ function renderDocs(section = 'pohyby') {
   <table>
     <tr>${section !== 'cp' ? `<th class="no-print" style="text-align:center" title="Značka výdajky – dvojklikom zapnite/vypnite (farba v Nastaveniach)">🚗</th><th class="no-print" style="text-align:center" title="Značka výdajky – dvojklikom zapnite/vypnite (farba v Nastaveniach)">€</th>` : ''}${dth('ref','Doklad')}${dth('date','Dátum')}${dth('time','Čas')}${dth('partner','Partner')}<th>Poznámka</th><th>Riadky</th>${section === 'cp' ? '' : '<th style="text-align:right" title="Nákupná hodnota vydaného tovaru v skladových (priemerných nákupných) cenách">Skladová suma</th>'}${dth('sum', vatOn() ? 'Suma bez DPH' : 'Suma')}${section === 'cp' ? `${vatOn() ? '<th>DPH</th>' + dth('sumvat','Suma s DPH') : ''}<th>Marža €</th><th>Marža %</th>` : (vatOn() ? dth('sumvat','Suma s DPH') : '')}<th class="no-print">Akcie</th></tr>
     ${docRows || `<tr><td colspan="${section === 'cp' ? 12 : 12}" class="muted" style="text-align:center">${section === 'cp' ? 'Žiadne cenové ponuky.' : 'Žiadne pohyby na sklade.'}</td></tr>`}
-    ${docsTotal > docs.length ? `<tr><td colspan="12" style="text-align:center;padding:8px"><button class="btn sec" id="wxMoreDocs">⬇ Zobraziť viac (zobrazených ${docs.length} z ${docsTotal})</button></td></tr>` : ''}
   </table>`;
 }
 function duplicateDocToday(id) { // v1.30.003: duplikovať doklad s dnešným dátumom (Pohyby / Ponuky / Fakturácia)
@@ -3868,7 +3531,7 @@ function duplicateDocToday(id) { // v1.30.003: duplikovať doklad s dnešným d�
     cp.invRev = !!d.invRev;
   }
   if (!confirm('Duplikovať doklad ' + (d.ref||'') + ' s dnešným dátumom (' + dateSk(cp.date) + ')?\n\nNové číslo: ' + cp.ref)) return;
-  state.docs.push(cp); stockDirty();
+  state.docs.push(cp);
   skladAudit('⧉ Duplikovaný doklad ' + (d.ref||'') + ' → ' + cp.ref + ' (' + dateSk(cp.date) + ')');
   saveState(); render();
 }
@@ -3906,8 +3569,8 @@ function whTransferSave() { // presun medzi skladmi (v1.16.000): výdajka zo zdr
   const today = todayISO(), time = new Date().toTimeString().slice(0,8);
   const fn = whName(whTrFrom), tn = whName(whTrTo);
   const note = '↔️ Presun medzi skladmi: ' + fn + ' → ' + tn;
-  state.docs.push({id: uid(), type: 'V', date: today, time, ref: autoRef('V'), partner: 'Presun → ' + tn, note, wh: whTrFrom, car: false, eur: false, lines: lines.map(l => ({...l}))}); stockDirty();
-  state.docs.push({id: uid(), type: 'P', date: today, time, ref: autoRef('P'), partner: 'Presun ← ' + fn, note, wh: whTrTo, car: false, eur: false, lines: lines.map(l => ({...l}))}); stockDirty();
+  state.docs.push({id: uid(), type: 'V', date: today, time, ref: autoRef('V'), partner: 'Presun → ' + tn, note, wh: whTrFrom, car: false, eur: false, lines: lines.map(l => ({...l}))});
+  state.docs.push({id: uid(), type: 'P', date: today, time, ref: autoRef('P'), partner: 'Presun ← ' + fn, note, wh: whTrTo, car: false, eur: false, lines: lines.map(l => ({...l}))});
   skladAudit('↔️ Presun medzi skladmi: ' + fn + ' → ' + tn + ' (' + lines.length + ' položiek)');
   whTransferOpen = false;
   saveState(); render();
@@ -6284,7 +5947,7 @@ function renderDoprava() {
     <span style="flex:1"></span>
     <button class="btn sec" id="trMarkPaid" title="Zaškrtnuté služby označí ako zaplatené">✓ Označiť ako zaplatené</button>
     <button class="btn sec" id="trMarkInv" title="Zaškrtnuté služby označí ako vyfakturované">🧾 Označiť ako vyfakturované</button>
-    <button class="btn sec" id="trSelDel" title="Zmaže zaškrtnuté služby" style="color:#b91c1c">🗑 Vymazať označené</button> <!-- v1.1.5 (web v1.35.012): hromadné vymazanie -->
+    <button class="btn sec" id="trSelDel" title="Zmaže zaškrtnuté služby" style="color:#b91c1c">🗑 Vymazať označené</button> <!-- v1.35.012 / v1.1.5: hromadné vymazanie -->
     <button class="btn sec" id="trSelNone" title="Zrušiť označenie">✕ Zrušiť označenie</button>
   </div>` : '';
   const typyOpts = (state.sluzbaTypy||[]).map(y => `<option value="${esc(y.name)}"${sluzbaFilter.typ === y.name ? ' selected' : ''}>${esc(y.emoji||'')} ${esc(y.name)}</option>`).join('');
@@ -6331,7 +5994,7 @@ function duplicateTransportToday(id) { // v1.30.007 / v1.35.002: duplikovať slu
     popis: String(t.popis || t.route || ''),
     route: String(t.popis || t.route || ''),
     partner: String(t.partner||''),
-    qty: Math.round(trQty(t)*10000)/10000, // v1.1.5: qty na 4 des. miesta
+    qty: Math.round(trQty(t)*10000)/10000, // v1.35.011: qty na 4 des. miesta
     unit: String(t.unit || trUnit(t)),
     km: (String(t.unit || trUnit(t)) === 'km') ? Math.round(trQty(t)*100)/100 : 0,
     price: Math.round(Number(t.price)*10000)/10000,
@@ -6411,7 +6074,7 @@ function openTransportForm(id) { // v1.35.002: nová aj úprava existujúcej slu
     if (isNaN(price) || price < 0) { alert('Zadaj cenu.'); return; }
     const qtyRaw = parseFloat(String($('#trQtyInp').value || '').replace(',', '.'));
     const unit = $('#trUnit').value || 'ks';
-    const qty = (!isNaN(qtyRaw) && qtyRaw > 0) ? Math.round(qtyRaw * 10000) / 10000 : 1; // v1.1.5: qty na 4 des. miesta
+    const qty = (!isNaN(qtyRaw) && qtyRaw > 0) ? Math.round(qtyRaw * 10000) / 10000 : 1; // v1.35.011: qty na 4 des. miesta
     const data = {
       typ: $('#trTyp').value,
       date: $('#trDate').value || todayISO(),
@@ -6541,21 +6204,53 @@ function printTransportReport(from, to, partner, typ) { // v1.35.002: výkaz slu
     <div class="meta">Obdobie: <b>${from ? dateSk(from) : '–'} – ${to ? dateSk(to) : '–'}</b> · Odberateľ: <b>${esc(partner || 'všetci')}</b> · Typ: <b>${esc(typ || 'všetky')}</b></div>
     <div class="meta">Dátum vystavenia: <b>${dateSk(todayISO())}</b> · Počet služieb: <b>${list.length}</b></div>
     <table>
-      <tr><th>Dátum</th><th>Typ</th><th>Popis</th><th>Poznámka</th><th>Odberateľ</th><th style="text-align:right">Mn.</th><th style="text-align:right">Cena ${vatOn() ? 'bez DPH ' : ''}€/MJ</th><th style="text-align:right">Suma ${vatOn() ? 'bez DPH ' : ''}€</th>${vatOn() ? '<th>DPH</th><th style="text-align:right">Suma s DPH €</th>' : ''}</tr>
+      <thead><tr><th>Dátum</th><th>Typ</th><th>Popis</th><th>Poznámka</th><th>Odberateľ</th><th style="text-align:right">Mn.</th><th style="text-align:right">Cena ${vatOn() ? 'bez DPH ' : ''}€/MJ</th><th style="text-align:right">Suma ${vatOn() ? 'bez DPH ' : ''}€</th>${vatOn() ? '<th>DPH</th><th style="text-align:right">Suma s DPH €</th>' : ''}</tr></thead>
+      <tbody>
       ${rows || `<tr><td colspan="${vatOn() ? 10 : 8}" class="muted" style="text-align:center">V zvolenom období nie sú žiadne služby.</td></tr>`}
       <tr style="background:#eee"><th colspan="7" style="text-align:right">Súčet (${list.length} služieb):</th><th style="text-align:right">${fmt(totNoVat)} €</th>${vatOn() ? `<th></th><th style="text-align:right">${fmt(totNoVat + totVat)} €</th>` : ''}<th></th></tr>
+      <tr><td colspan="${vatOn() ? 10 : 8}" style="border:0;padding:6px 0 0 0"><p class="muted" style="font-size:10px;margin:0">Sumy sú bez DPH a s DPH podľa príslušných sadzieb služieb. Suma = množstvo × cena za merací jednotku.</p></td></tr>
+      <tr><td colspan="${vatOn() ? 10 : 8}" style="border:0"><div class="sign"><div><b>Podpis a razítko:</b></div><div><b>Dátum:</b></div></div></td></tr>
+      </tbody>
+      ${(docFooterOn() && list.length) ? `<tfoot class="docFoot"><tr><td colspan="${vatOn() ? 10 : 8}"><div class="wxFootInner">${WEXIO_LOGO_SVG(13)} &nbsp;Vytvorené programom <b>wexio</b> – Skladová evidencia&nbsp;·&nbsp;www.wexio.sk</div></td></tr></tfoot>` : ''}
     </table>
-    <p class="muted" style="font-size:10px;margin-top:6px">Sumy sú bez DPH a s DPH podľa príslušných sadzieb služieb. Suma = množstvo × cena za merací jednotku.</p>
-    <div class="sign"><div><b>Podpis a razítko:</b></div><div><b>Dátum:</b></div></div>
-    ${docFooterOn() ? `<div class="docFooter" style="border-top:1px solid #d7dce1;padding-top:5px;text-align:center;font-size:10px;color:#777">${WEXIO_LOGO_SVG(13)} &nbsp;Vytvorené programom <b>wexio</b> – Skladová evidencia&nbsp;·&nbsp;www.wexio.sk</div>` : ''}
   </div>`;
   const pa = $('#printArea');
   const waits = Array.from(pa.querySelectorAll('img')).map(im => new Promise(res => {
     if (im.complete && im.naturalWidth) return res();
     im.onload = () => res(); im.onerror = () => res();
   }));
-  Promise.all(waits).then(() => { window.print(); pa.innerHTML = ''; });
+  Promise.all(waits).then(() => {
+    // v1.35.019: výpočet chýbajúceho miesta na poslednej strane + odsunutie päty na spodok listu
+    try {
+      const doc = pa.querySelector('.doc');
+      const tbl = pa.querySelector('table');
+      const prevCss = pa.getAttribute('style') || '';
+      pa.style.cssText = 'display:block !important; position:absolute; left:-9999px; top:0; width:718px;';
+      const docR = doc.getBoundingClientRect();
+      const tblR = tbl.getBoundingClientRect();
+      const preTable = tblR.top - docR.top; // hlavička + nadpis + meta + margin tabuľky (1. strana)
+      const theadH = pa.querySelector('thead').getBoundingClientRect().height || 20;
+      const footTr = pa.querySelector('tfoot.docFoot tr');
+      const footH = footTr ? footTr.getBoundingClientRect().height : 26;
+      const rows = Array.from(pa.querySelectorAll('tbody tr')).map(r => r.getBoundingClientRect().height);
+      const PAGE_H = 1047, SAFETY = 8; // 277mm obsahovej výšky A4 pri @page margin 10mm (96 dpi)
+      let cap = PAGE_H - preTable - theadH - footH - SAFETY;
+      let y = 0;
+      rows.forEach(h => { if (y + h > cap + 0.5) { cap = PAGE_H - theadH - footH - SAFETY; y = 0; } y += h; });
+      let spacer = Math.max(0, Math.round(cap - y - 20)); // v1.35.021: rezerva 20 px (v020 bolo 40 – päta bola príliš vysoko; v019 bolo 8 a pretečievalo) – päta tesne pri spodku, bez pretečenia
+      if (spacer < 60) spacer = 0; // v1.35.020: malá výplň nedáva zmysel – päta bude tak takmer dole
+      if (spacer > PAGE_H - theadH - footH) spacer = 0; // poistka
+      pa.setAttribute('style', prevCss);
+      if (spacer > 0) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = '<td colspan="' + (vatOn() ? 10 : 8) + '" class="wxSpacer" style="border:0 !important;background:transparent !important;padding:0;margin:0;font-size:1px;line-height:1px;height:' + spacer + 'px"></td>';
+        pa.querySelector('tbody').appendChild(tr);
+      }
+    } catch(e) { /* pri chybe tlač bez odsunutia */ }
+    window.print(); pa.innerHTML = '';
+  });
 }
+
 function renderSluzbaTypySettings() { // v1.35.002: zoznam typov služieb v Nastaveniach
   const wrap = document.getElementById('sluzbaTypList');
   if (!wrap) return;
@@ -6977,6 +6672,7 @@ function docHtml(d) {
   const logoBlock = state.companyLogo ? `<img src="${state.companyLogo}" alt="logo" style="max-height:80px;max-width:260px;object-fit:contain">` : '';
   const html = `
     <div class="doc">
+      <table class="docWrap" style="width:100%;border-collapse:collapse;margin-top:0"><tbody><tr><td style="border:0;padding:0">
       <div style="display:block;margin-bottom:14px">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:20px">
           <div>${logoBlock}</div>
@@ -7032,7 +6728,7 @@ function docHtml(d) {
         <div><b>${d.type==='P' ? 'Dodávateľ' : 'Odberateľ'}</b><br>podpis a razítko:</div>
       </div>` : ''}
       <div class="meta" style="margin-top:10px;font-size:11px;color:#555">Vystavil: ${esc(state.company.contact||'')} &nbsp;·&nbsp; Dátum vystavenia: ${dateSk(todayISO())}</div>
-      ${((d.type === 'V' || d.type === 'P' || d.type === 'C' || d.type === 'F') && docFooterOn()) ? `<div class="docFooter" style="border-top:1px solid #d7dce1;padding-top:5px;text-align:center;font-size:10px;color:#777">${WEXIO_LOGO_SVG(13)} &nbsp;Vytvorené programom <b>wexio</b> – Skladová evidencia&nbsp;·&nbsp;www.wexio.sk</div>` : ''}
+      </td></tr></tbody>${((d.type === 'V' || d.type === 'P' || d.type === 'C' || d.type === 'F') && docFooterOn()) ? `<tfoot class="docFoot"><tr><td><div class="wxFootInner">${WEXIO_LOGO_SVG(13)} &nbsp;Vytvorené programom <b>wexio</b> – Skladová evidencia&nbsp;·&nbsp;www.wexio.sk</div></td></tr></tfoot>` : ''}</table>
     </div>`;
   return html;
 }
@@ -7046,7 +6742,44 @@ function printDoc(docId) { // v1.28.003: počká na načítanie loga – inak pr
     if (im.complete && im.naturalWidth) return res();
     im.onload = () => res(); im.onerror = () => res();
   }));
-  Promise.all(waits).then(() => { window.print(); pa.innerHTML = ''; });
+  Promise.all(waits).then(() => {
+    // v1.35.023: päta je v tfoot → v tlači sa opakuje dole na KAŽDEJ strane; výplň (simulácia po riadkoch) ju na poslednej strane pritlačí k spodku listu
+    try {
+      const wrap = pa.querySelector('table.docWrap');
+      const bodyTr = wrap ? wrap.querySelector('tbody > tr') : null;
+      const footTr = pa.querySelector('tfoot.docFoot tr');
+      if (wrap && bodyTr && footTr) {
+        const prevCss = pa.getAttribute('style') || '';
+        pa.style.cssText = 'display:block !important; position:absolute; left:-9999px; top:0; width:718px;';
+        const footH = footTr.getBoundingClientRect().height || 26; // opakovaná päta
+        const td = bodyTr.children[0];
+        const PAGE_H = 1047;                 // 277 mm obsah A4 pri @page margin 10 mm (96 dpi)
+        const cap = PAGE_H - footH;          // obsahová kapacita strany (päta dole)
+        // v1.35.023: simulácia stránkovania PO RIADKOCH – tabuľkové riadky sa lámu medzi riadkami,
+        // ostatné bloky ako celok (vrátane marginov). V022 meranie celého obsahu ako jedného bloku
+        // nerátalo s plytvaním priestoru pri zlomoch strán (až ~30 px/strana) a výplň bola zlá.
+        const blocks = [];
+        for (const k of td.children) {
+          if (k.tagName === 'TABLE') { for (const r of k.rows) blocks.push(r.getBoundingClientRect().height); }
+          else { const cs = getComputedStyle(k); blocks.push(k.getBoundingClientRect().height + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0)); }
+        }
+        let y = 0;
+        for (const h of blocks) { if (y > 0 && y + h > cap) y = 0; y += h; } // obsah na poslednej strane
+        pa.setAttribute('style', prevCss);
+        const free = PAGE_H - y;            // miesto po obsahu na poslednej strane
+        let spacer;
+        if (free < footH + 12) spacer = PAGE_H - footH - 20; // päta by sa po obsahu NEZMESTILA → ušla by sama na novú stranu: vyplníme ju, aby bola DOLE
+        else { spacer = Math.round(free - footH - 20); if (spacer < 60) spacer = 0; } // päta ~20 px nad spodkom
+        if (spacer > PAGE_H - footH) spacer = 0;          // poistka
+        if (spacer > 0) {
+          const tr = document.createElement('tr');
+          tr.innerHTML = '<td class="wxSpacer" style="border:0 !important;background:transparent !important;padding:0;margin:0;font-size:1px;line-height:1px;height:' + spacer + 'px"></td>';
+          wrap.querySelector('tbody').appendChild(tr);
+        }
+      }
+    } catch (e) { /* pri chybe tlač bez odsunutia */ }
+    window.print(); pa.innerHTML = '';
+  });
 }
 // ====== Generátor PDF (vložený v appke, funguje aj offline na NAS) ======
 // Miniatúrny PDF writer: A4, Helvetica, slovenské diakritiky cez Differences kódovanie
@@ -7666,7 +7399,7 @@ function mergeDocs(arr, out) {
       (whCtx.created.length ? '\n\nNové sklady sa vytvoria: ' + whCtx.created.join(', ') + '.' : ''))) {
     out.textContent = 'Import zrušený.'; return;
   }
-  state.docs = state.docs.concat(newDocs); stockDirty();
+  state.docs = state.docs.concat(newDocs);
   saveState();
   out.innerHTML = '✓ Hotovo: pridaných ' + addedDocs + ' dokladov, preskočených ' + skippedDup + ' (už existujú).' +
     (createdCards ? '<br>✚ Automaticky založených ' + createdCards + ' nových skladových kariet.' : '') +
@@ -7775,7 +7508,7 @@ async function importTransportJson(text) { // v1.30.002: import jázd dopravy zo
     if (existIds.has(String(t.id))) { dup++; continue; }
     const popis = String(t.popis || t.route || '').trim();
     const km = Math.round(num2(t.km)*100)/100;
-    const qty = (Number(t.qty) > 0) ? Math.round(num2(t.qty)*10000)/10000 : (km > 0 ? km : 1); // v1.1.5: qty na 4 des. miesta
+    const qty = (Number(t.qty) > 0) ? Math.round(num2(t.qty)*10000)/10000 : (km > 0 ? km : 1); // v1.35.011: qty na 4 des. miesta
     const unit = String(t.unit || (km > 0 ? 'km' : 'ks'));
     const nt = {id: uid(), date: String(t.date).trim(), typ: String(t.typ || 'Doprava'), popis, route: popis,
       partner: String(t.partner||'').trim(), qty, unit, km: unit === 'km' ? qty : 0,
@@ -8808,7 +8541,7 @@ function prijemkaZFaktury(id) { // v1.31.000: vytvorí príjemku na sklad z prij
     partner: src.partner, note: '', wh: (whPlanOk() ? whCurrent() : undefined), car: false, eur: false, // v1.31.001: príjemka má vlastné číslo, čistá bez poznámky – prepojenie je cez 🔗
     lines: src.lines.map(l => ({...l})), docFakIn: src.id };
   src.docP = p.id;
-  state.docs.push(p); stockDirty();
+  state.docs.push(p);
   skladAudit('⬇ Príjemka ' + p.ref + ' vytvorená z prijatej faktúry ' + (src.ref||'') + ' (' + p.lines.length + ' položiek)');
   saveState(); render();
 }
@@ -8846,7 +8579,7 @@ function vydajkaZFaktury(id) { // v1.32.002: vytvorí výdajku k vystavenej fakt
     note: 'Automaticky vytvorené k faktúre č. ' + src.ref, wh: src.wh, car: !!src.car, eur: !!src.eur,
     lines: src.lines.map(l => ({...l})), docFak: src.id, autoFak: 1 }; // rovnaká výdajka ako pri automatickom vytvorení k faktúre
   src.docV = v.id;
-  state.docs.push(v); stockDirty();
+  state.docs.push(v);
   skladAudit('⬆ Výdajka ' + v.ref + ' vytvorená k faktúre ' + (src.ref||'') + ' (' + v.lines.length + ' položiek)');
   saveState(); render();
 }
@@ -9283,7 +9016,7 @@ function bindEvents() {
     if (!d) return;
     delete d.deletedAt;
     state.trash.docs = state.trash.docs.filter(x=>x.id!==d.id);
-    state.docs.push(d); stockDirty();
+    state.docs.push(d);
     saveState(); render();
   });
   document.querySelectorAll('[data-purge-doc]').forEach(b => b.onclick = () => {
@@ -9397,7 +9130,7 @@ function bindEvents() {
   if (akShopHelpBtn) akShopHelpBtn.onclick = apiKeysShopHelp;
   if ($('#apiKeyList')) apiKeysLoad();
   const docYearSel = $('#docYearFilter');
-  if (docYearSel) docYearSel.onchange = () => { docYearFilter = Number(docYearSel.value); docRowsLimit = 100; render(); };
+  if (docYearSel) docYearSel.onchange = () => { docYearFilter = Number(docYearSel.value); render(); };
   const fakSmer = $('#fakSmer'); if (fakSmer) fakSmer.onchange = () => { fakFilter.smer = fakSmer.value; render(); }; // v1.35.003
   const fakPartner = $('#fakPartner'); if (fakPartner) fakPartner.onchange = () => { fakFilter.partner = fakPartner.value; render(); };
   const fakStav = $('#fakStav'); if (fakStav) fakStav.onchange = () => { fakFilter.stav = fakStav.value; render(); };
@@ -9859,7 +9592,7 @@ function buildCalcMenu() {
       const i = state.docs.findIndex(d=>d.id===editingDocId);
       state.docs[i] = doc;
     } else {
-      state.docs.push(doc); stockDirty();
+      state.docs.push(doc);
     }
     // ===== v1.27.000: faktúra ⇄ výdajka (prepojenie, automatická výdajka, synchronizácia) =====
     let fakPairInfo = '';
@@ -9880,7 +9613,7 @@ function buildCalcMenu() {
     if (!wasEdit && doc.type === 'F' && !draftFromDoc) { // nová faktúra bez výdajky → automaticky sa vytvorí výdajka, ktorá odpočíta zo skladu
       const vDoc = { id: uid(), type: 'V', date: doc.date, time: doc.time, ref: autoRef('V'), partner: doc.partner, note: 'Automaticky vytvorené k faktúre č. ' + doc.ref, wh: doc.wh, car: !!doc.car, eur: !!doc.eur, lines: doc.lines.map(l => ({...l})), docFak: doc.id, autoFak: 1 };
       doc.docV = vDoc.id;
-      state.docs.push(vDoc); stockDirty();
+      state.docs.push(vDoc);
       fakPairInfo = ' + automatická výdajka ' + (vDoc.ref || '');
     }
     editingDocId = null; resetDraftLines(10); draftNote=''; draftPartner=''; docModalOpen=false;
@@ -10154,7 +9887,7 @@ function buildCalcMenu() {
     skladAudit('🛠️ Označených ' + n + ' služieb ako vyfakturovaných');
     trSelIds.clear(); saveState(); render();
   };
-  const trSelDel = $('#trSelDel'); // v1.1.5 (web v1.35.012): hromadné vymazanie označených služieb
+  const trSelDel = $('#trSelDel'); // v1.35.012 / v1.1.5: hromadné vymazanie označených služieb
   if (trSelDel) trSelDel.onclick = () => {
     const sel = state.transport.filter(t => trSelIds.has(t.id));
     if (!sel.length) return;
@@ -10227,8 +9960,6 @@ function buildCalcMenu() {
   document.querySelectorAll('[data-cp2v-doc]').forEach(b => b.onclick = () => cpToVydajka(b.dataset.cp2vDoc)); // výdajka z CP (v1.21.000)
   document.querySelectorAll('[data-dbl-doc]').forEach(r => r.ondblclick = () => openDocEdit(r.dataset.dblDoc));
   document.querySelectorAll('[data-dbl-item]').forEach(r => r.ondblclick = () => { editingItemId = r.dataset.dblItem; render(); }); // dvojklik na kartu = úprava (v1.15.001)
-  const wxMore = $('#wxMoreDocs'); // v1.1.0beta: stránkovanie dokladov
-  if (wxMore) wxMore.onclick = () => { docRowsLimit += 200; render(); };
   document.querySelectorAll('[data-del-doc]').forEach(b => b.onclick = () => {
     const d = state.docs.find(x=>x.id===b.dataset.delDoc);
     if (!d) return;
@@ -10272,7 +10003,7 @@ function buildCalcMenu() {
     d.deletedAt = new Date().toISOString();
     state.trash.docs.push(d);
     if (extra) { extra.deletedAt = new Date().toISOString(); state.trash.docs.push(extra); }
-    state.docs = state.docs.filter(x => x.id!==d.id && x.id!==b.dataset.delDoc && (!extra || x.id!==extra.id)); stockDirty();
+    state.docs = state.docs.filter(x => x.id!==d.id && x.id!==b.dataset.delDoc && (!extra || x.id!==extra.id));
     saveState(); render();
   });
   // nastavenia
