@@ -35,7 +35,7 @@ document.head.appendChild(st2);
 // STABILNA verzia (tag vY.Y.Y, nie pre-release/draft), hore sa zobrazi pruh s odkazom
 // na stiahnutie. Odskrtnutie sa zapamata az do dalsej novej verzie. Offline = ticho.
 (function () {
-  var VER = '1.1.4'; // desktop verzia – pri kazdom vydani aktualizovat (rovnako ako package.json)
+  var VER = '1.1.5'; // desktop verzia – pri kazdom vydani aktualizovat (rovnako ako package.json)
   var REPO = 'ubsolutio/wexio-desktop';
   var LS_AT = 'wxUpdateCheckAt', LS_DISM = 'wxUpdateDismissed';
   function parseTag(t) { var m = /^v(\d+)\.(\d+)\.(\d+)$/.exec(String(t || '')); return m ? [+m[1], +m[2], +m[3]] : null; }
@@ -2660,6 +2660,11 @@ const fmt = (n, d=2) => {
   const s = (Number(n)||0).toFixed(d);
   const p = s.split('.');
   return groupThousands(p[0]) + (p.length > 1 ? ',' + p[1] : '');
+};
+const fmtQty = (n) => { // v1.1.5 (web v1.35.011): množstvo služieb na 4 desatinné miesta (bez koncových núl)
+  const v = Math.round((Number(n)||0)*10000)/10000;
+  let s = fmt(Math.abs(v), 4); while (s.endsWith('0')) s = s.slice(0,-1); if (s.endsWith(',')) s = s.slice(0,-1);
+  return (v < 0 ? '-' : '') + s;
 };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const todayISO = () => new Date().toISOString().slice(0,10);
@@ -6228,7 +6233,7 @@ function renderDoprava() {
       <td>${badge(t)}</td>
       <td style="text-align:left"><b>${esc(t.popis || t.route || '')}</b></td>
       <td>${esc(t.partner||'')}${t.partner && partnerByName(t.partner) ? ' <span class="ok" style="font-size:10px" title="Prepojené s kartou partnera">👤</span>' : ''}</td>
-      <td class="muted" style="text-align:right">${fmt(trQty(t),2)} ${esc(trUnit(t))}</td>
+      <td class="muted" style="text-align:right">${fmtQty(trQty(t))} ${esc(trUnit(t))}</td>
       <td style="text-align:right">${fmt(t.price)}</td>
       <td style="text-align:right"><b>${fmt(suma)} €</b></td>
       ${vatOn() ? `<td style="text-align:center">${dph === null ? '' : dph + ' %'}</td><td style="text-align:right">${fmt(withVat)} €</td>` : ''}
@@ -6278,6 +6283,7 @@ function renderDoprava() {
     <span style="flex:1"></span>
     <button class="btn sec" id="trMarkPaid" title="Zaškrtnuté služby označí ako zaplatené">✓ Označiť ako zaplatené</button>
     <button class="btn sec" id="trMarkInv" title="Zaškrtnuté služby označí ako vyfakturované">🧾 Označiť ako vyfakturované</button>
+    <button class="btn sec" id="trSelDel" title="Zmaže zaškrtnuté služby" style="color:#b91c1c">🗑 Vymazať označené</button> <!-- v1.1.5 (web v1.35.012): hromadné vymazanie -->
     <button class="btn sec" id="trSelNone" title="Zrušiť označenie">✕ Zrušiť označenie</button>
   </div>` : '';
   const typyOpts = (state.sluzbaTypy||[]).map(y => `<option value="${esc(y.name)}"${sluzbaFilter.typ === y.name ? ' selected' : ''}>${esc(y.emoji||'')} ${esc(y.name)}</option>`).join('');
@@ -6324,7 +6330,7 @@ function duplicateTransportToday(id) { // v1.30.007 / v1.35.002: duplikovať slu
     popis: String(t.popis || t.route || ''),
     route: String(t.popis || t.route || ''),
     partner: String(t.partner||''),
-    qty: Math.round(trQty(t)*100)/100,
+    qty: Math.round(trQty(t)*10000)/10000, // v1.1.5: qty na 4 des. miesta
     unit: String(t.unit || trUnit(t)),
     km: (String(t.unit || trUnit(t)) === 'km') ? Math.round(trQty(t)*100)/100 : 0,
     price: Math.round(Number(t.price)*10000)/10000,
@@ -6404,7 +6410,7 @@ function openTransportForm(id) { // v1.35.002: nová aj úprava existujúcej slu
     if (isNaN(price) || price < 0) { alert('Zadaj cenu.'); return; }
     const qtyRaw = parseFloat(String($('#trQtyInp').value || '').replace(',', '.'));
     const unit = $('#trUnit').value || 'ks';
-    const qty = (!isNaN(qtyRaw) && qtyRaw > 0) ? Math.round(qtyRaw * 100) / 100 : 1;
+    const qty = (!isNaN(qtyRaw) && qtyRaw > 0) ? Math.round(qtyRaw * 10000) / 10000 : 1; // v1.1.5: qty na 4 des. miesta
     const data = {
       typ: $('#trTyp').value,
       date: $('#trDate').value || todayISO(),
@@ -6515,7 +6521,7 @@ function printTransportReport(from, to, partner, typ) { // v1.35.002: výkaz slu
       <td>${esc(t.popis || t.route || '')}</td>
       <td>${esc(t.note||'')}</td>
       <td>${esc(t.partner||'')}</td>
-      <td style="text-align:right">${fmt(trQty(t),2)} ${esc(trUnit(t))}</td>
+      <td style="text-align:right">${fmtQty(trQty(t))} ${esc(trUnit(t))}</td>
       <td style="text-align:right">${fmt(t.price)}</td>
       <td style="text-align:right">${fmt(suma)}</td>
       ${vatOn() ? `<td style="text-align:center">${dph === null ? '' : dph + ' %'}</td><td style="text-align:right">${fmt(withVat)}</td>` : ''}
@@ -7768,7 +7774,7 @@ async function importTransportJson(text) { // v1.30.002: import jázd dopravy zo
     if (existIds.has(String(t.id))) { dup++; continue; }
     const popis = String(t.popis || t.route || '').trim();
     const km = Math.round(num2(t.km)*100)/100;
-    const qty = (Number(t.qty) > 0) ? Math.round(num2(t.qty)*100)/100 : (km > 0 ? km : 1);
+    const qty = (Number(t.qty) > 0) ? Math.round(num2(t.qty)*10000)/10000 : (km > 0 ? km : 1); // v1.1.5: qty na 4 des. miesta
     const unit = String(t.unit || (km > 0 ? 'km' : 'ks'));
     const nt = {id: uid(), date: String(t.date).trim(), typ: String(t.typ || 'Doprava'), popis, route: popis,
       partner: String(t.partner||'').trim(), qty, unit, km: unit === 'km' ? qty : 0,
@@ -10145,6 +10151,16 @@ function buildCalcMenu() {
     let n = 0;
     state.transport.forEach(t => { if (trSelIds.has(t.id)) { t.inv = true; n++; } });
     skladAudit('🛠️ Označených ' + n + ' služieb ako vyfakturovaných');
+    trSelIds.clear(); saveState(); render();
+  };
+  const trSelDel = $('#trSelDel'); // v1.1.5 (web v1.35.012): hromadné vymazanie označených služieb
+  if (trSelDel) trSelDel.onclick = () => {
+    const sel = state.transport.filter(t => trSelIds.has(t.id));
+    if (!sel.length) return;
+    const suma = sel.reduce((a,t) => a + trSuma(t), 0);
+    if (!confirm('Vymazať ' + sel.length + ' označených služieb (suma ' + fmt(suma) + ' €)?\n\nTáto akcia sa nedá vrátiť.')) return;
+    state.transport = state.transport.filter(t => !trSelIds.has(t.id));
+    skladAudit('🗑 Zmazaných ' + sel.length + ' označených služieb (suma ' + fmt(suma) + ' €)');
     trSelIds.clear(); saveState(); render();
   };
   const trSelNone = $('#trSelNone'); // v1.30.010
