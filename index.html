@@ -2581,7 +2581,7 @@ var qrcode = function() {
 // ====== Dátový model ======
 // state = { dph: 23, items: [{id, name, unit, salePrice}], docs: [{id, type:'P'|'V', date, partner, ref, lines:[{itemId, qty, price}]}] }
 // Sklad: qty a vážená priemerná nákupná cena sa počíta z dokladov (príjemky pridávajú, výdajky odoberajú).
-const APP_VERSION = 'v1.35.024c'; // v1.35.024 (desktop v1.3.4): PÄTY DOKLADOV – päta výdajky/príjemky/CP/faktúry v tlači aj PDF LEN raz, na konci POSLEDNEJ strany, čo najnižšie, bez čiary nad pätou; výkaz služieb a ostatné výkazy úplne bez päty; PDF päta bez linky; prihlasovacia obrazovka – pruh so stavom verzie aplikácie (aktuálna/novšia k stiahnutiu) // v1.35.023: doklady – presná simulácia stránkovania po riadkoch (v022 počítala obsah ako jeden blok arealita bola o ~200 px dlhšia kvôli zlomom riadkov); ak sa päta po obsahu na poslednú stranu nezmestí, čistá strana sa vyplní a päta skončí DOLE (nie v strede) // v1.35.022: vydajka/prijemka/CP/faktura – pata v tlaci dole na KAZDEJ strane: obsah v tabulke .docWrap, pata v tfoot.docFoot (rovnaky mechanizmus ako vykaz); na poslednej strane ju dole pritlaci merana vypln. Stare absolutne .docFooter (v021) nefungovalo pri viacstranovych dokladoch // v1.35.021: výkaz – päta na poslednej strane nižšie (rezerva 20 px namiesto 40); výdajka/príjemka/CP/faktúra – päta v tlači pripnutá na spodok listu (absolútne v .doc s min-height 277 mm) // v1.35.020: výkaz služieb – odsunutie päty bez artefaktov: väčšia bezpečnostná rezerva (40 px), malá výplň sa nevkladá, výplňový riadok bez borderov a pozadia (zmizne čierna čiara pod pätou a prázdna tretia strana) // v1.35.019: výkaz služieb – appka si pred tlačou vypočíta chýbajúce miesto na strane a odsunie pätu na spodok listu; PDF tlačidlo odstránené // v1.35.018: výkaz služieb – nové tlačidlo „Uložiť PDF“: päta zaručene úplne dole na každej strane; podpisu vrátený pôvodný priestor // v1.35.017: výkaz služieb – poznámka a podpis presunuté do tabuľky, tfoot päta tak je na poslednej strane POD podpisom // v1.35.016: HOTFIX – nedefinovaná foot_html v tfoot páte spadla tlač výkazu; obsah päty inline // v1.35.015: výkaz služieb – päta na KAŽDEJ strane cez opakujúci sa tfoot (fixed päta sa v novom Chromium už neopakuje) // v1.35.012: Služby – vymazanie označených; v1.35.011: qty na 4 des. miesta
+const APP_VERSION = 'v1.35.027'; // v1.35.027 (desktop): Štatistiky prenesené z webu v1.36.024–027 – graf fakturácie (prijaté/vystavené/hrubý zisk z FIFO+fixCost), zložený graf tržieb služieb podľa typu, marža %, súhrn DPH po mesiacoch, tržby vs. minulý rok -> 3-ročné porovnanie, partneri vedľa seba //  v1.35.025 (desktop v1.3.4): názov súboru pri uložení z tlače = typ dokladu + číslo (printWithTitle/document.title), aj výkazy //  v1.35.024 (desktop v1.3.4): PÄTY DOKLADOV – päta výdajky/príjemky/CP/faktúry v tlači aj PDF LEN raz, na konci POSLEDNEJ strany, čo najnižšie, bez čiary nad pätou; výkaz služieb a ostatné výkazy úplne bez päty; PDF päta bez linky; prihlasovacia obrazovka – pruh so stavom verzie aplikácie (aktuálna/novšia k stiahnutiu) // v1.35.023: doklady – presná simulácia stránkovania po riadkoch (v022 počítala obsah ako jeden blok arealita bola o ~200 px dlhšia kvôli zlomom riadkov); ak sa päta po obsahu na poslednú stranu nezmestí, čistá strana sa vyplní a päta skončí DOLE (nie v strede) // v1.35.022: vydajka/prijemka/CP/faktura – pata v tlaci dole na KAZDEJ strane: obsah v tabulke .docWrap, pata v tfoot.docFoot (rovnaky mechanizmus ako vykaz); na poslednej strane ju dole pritlaci merana vypln. Stare absolutne .docFooter (v021) nefungovalo pri viacstranovych dokladoch // v1.35.021: výkaz – päta na poslednej strane nižšie (rezerva 20 px namiesto 40); výdajka/príjemka/CP/faktúra – päta v tlači pripnutá na spodok listu (absolútne v .doc s min-height 277 mm) // v1.35.020: výkaz služieb – odsunutie päty bez artefaktov: väčšia bezpečnostná rezerva (40 px), malá výplň sa nevkladá, výplňový riadok bez borderov a pozadia (zmizne čierna čiara pod pätou a prázdna tretia strana) // v1.35.019: výkaz služieb – appka si pred tlačou vypočíta chýbajúce miesto na strane a odsunie pätu na spodok listu; PDF tlačidlo odstránené // v1.35.018: výkaz služieb – nové tlačidlo „Uložiť PDF“: päta zaručene úplne dole na každej strane; podpisu vrátený pôvodný priestor // v1.35.017: výkaz služieb – poznámka a podpis presunuté do tabuľky, tfoot päta tak je na poslednej strane POD podpisom // v1.35.016: HOTFIX – nedefinovaná foot_html v tfoot páte spadla tlač výkazu; obsah päty inline // v1.35.015: výkaz služieb – päta na KAŽDEJ strane cez opakujúci sa tfoot (fixed päta sa v novom Chromium už neopakuje) // v1.35.012: Služby – vymazanie označených; v1.35.011: qty na 4 des. miesta
 try { var _avEl = document.getElementById('appVersion'); if (_avEl) _avEl.textContent = APP_VERSION; } catch (e) {} // v1.35.009: verzia v hlavičke sa vždy zobrazí podľa APP_VERSION // v1 = rok 2026; druhý pár = funkčné zmeny; tretí = opravy chýb // v1 = rok 2026; druhý pár = funkčné zmeny; tretí = opravy chýb
 let state = { dph: 23, dphRates: [0,5,10,19,20,23], items: [], docs: [], partners: [], company: {}, companyLogo: '', trash: {items: [], docs: [], partners: []}, alertMargin: 20, closedYears: [], dopravaOn: false, transport: [], sluzbaTypy: [] }; // v1.35.002: typy služieb
 // zoznam sadzieb DPH (ide pridať/odobrať v Nastaveniach – ak sa sadzba v minulosti/zákone zmení)
@@ -3563,21 +3563,68 @@ function computeFakCosts() { // v1.28.000: skladová cena (FIFO náklad) viazan�
   for (const d of state.docs) if (d.type === 'F' && d.docV) out[d.id] = out[d.docV] || 0; // náklad faktúry = náklad prepojenej výdajky
   return out;
 }
+function statLegend(items) { // v1.36.024: legendy grafov
+  return '<div style="display:flex;flex-wrap:wrap;gap:12px;font-size:11px;margin:0 0 4px">' + items.map(it => '<span style="display:inline-flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:3px;background:' + it.color + ';display:inline-block"></span>' + esc(it.name) + '</span>').join('') + '</div>';
+}
+
+function statGroupedSVG(labels, series) { // v1.36.024: zoskupené stĺpce po mesiacoch (nákupy / tržby / hrubý zisk)
+  const W = 560, H = 205, pad = 14, n = labels.length, g = series.length;
+  const bw = (W - pad*2) / Math.max(1, n);
+  const barW = Math.max(4, Math.min(13, (bw - 7) / g));
+  const max = Math.max(1, ...series.reduce((a, s) => a.concat(s.values), []));
+  const txt = anCol('#5a6672', '#8a8a9e');
+  const short = v => Math.abs(v) >= 10000 ? Math.round(v/1000) + 'k' : (Math.abs(v) >= 100 ? Math.round(v) : Math.round(v*10)/10); // v1.36.025: popisky hodnôt
+  let out = '';
+  labels.forEach((lb, i) => {
+    const cx = pad + i*bw + bw/2;
+    series.forEach((s, j) => {
+      const v = s.values[i] || 0;
+      const x = cx - (barW*g)/2 + j*barW;
+      if (v < 0) { // v1.36.026: záporná hodnota (napr. stratový mesiac) – červený stĺpec dole od nuly, tooltip s hodnotou
+        const hn = Math.min(12, Math.max(2, (Math.abs(v)/max)*(H-48)));
+        out += '<rect x="' + x.toFixed(1) + '" y="' + (H-25) + '" width="' + (barW-1.5).toFixed(1) + '" height="' + hn.toFixed(1) + '" rx="1.5" fill="' + anCol('#be123c', '#f43f5e') + '"><title>' + lb + ' – ' + s.name + ': ' + s.fmtV(v) + '</title></rect>';
+        return;
+      }
+      if (v === 0) return; // nulové hodnoty nekreslia
+      const h = Math.max(2, (v/max)*(H-48));
+      out += '<rect x="' + x.toFixed(1) + '" y="' + (H-26-h).toFixed(1) + '" width="' + (barW-1.5).toFixed(1) + '" height="' + h.toFixed(1) + '" rx="1.5" fill="' + s.color + '"><title>' + lb + ' – ' + s.name + ': ' + s.fmtV(v) + '</title></rect>';
+      if (g === 1) out += '<text x="' + cx.toFixed(1) + '" y="' + (H-30-h) + '" font-size="8.5" text-anchor="middle" fill="' + txt + '">' + short(v) + '</text>'; // v1.36.025: hodnota nad stĺpcom pri jednej sérii
+    });
+    out += '<text x="' + cx.toFixed(1) + '" y="' + (H-10) + '" font-size="9" text-anchor="middle" fill="' + txt + '">' + lb + '</text>';
+  });
+  return statLegend(series) + '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block">' + out + '</svg>';
+}
+
+function statStackedSVG(labels, stacks) { // v1.36.024: zložené stĺpce po mesiacoch (tržby služieb podľa typu)
+  const W = 560, H = 205, pad = 14, n = labels.length;
+  const bw = (W - pad*2) / Math.max(1, n);
+  const totals = labels.map((_, i) => stacks.reduce((t, s) => t + Math.max(0, s.values[i] || 0), 0));
+  const max = Math.max(1, ...totals);
+  const txt = anCol('#5a6672', '#8a8a9e');
+  const short = v => v >= 10000 ? Math.round(v/1000) + 'k' : Math.round(v);
+  let out = '';
+  labels.forEach((lb, i) => {
+    const x = pad + i*bw + 2;
+    let acc = 0;
+    stacks.forEach(s => {
+      const v = Math.max(0, s.values[i] || 0);
+      if (v <= 0) return;
+      const h = Math.max(1, (v/max)*(H-48));
+      out += '<rect x="' + x.toFixed(1) + '" y="' + (H-26-acc-h).toFixed(1) + '" width="' + (bw-4).toFixed(1) + '" height="' + h.toFixed(1) + '" fill="' + s.color + '"><title>' + lb + ' – ' + s.name + ': ' + fmt(v) + ' €</title></rect>';
+      acc += h;
+    });
+    if (totals[i] > 0) out += '<text x="' + (x+(bw-4)/2).toFixed(1) + '" y="' + (H-30-acc) + '" font-size="8" text-anchor="middle" fill="' + txt + '">' + short(totals[i]) + '</text>';
+    out += '<text x="' + (x+(bw-4)/2).toFixed(1) + '" y="' + (H-10) + '" font-size="9" text-anchor="middle" fill="' + txt + '">' + lb + '</text>';
+  });
+  return statLegend(stacks) + '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block">' + out + '</svg>';
+}
+
 function renderStats() {
   const y = String(statYear);
-  const yrs = [...new Set([...state.docs.map(d => String(d.date||'').slice(0,4)), String((new Date()).getFullYear())])].filter(x => /^[0-9]{4}$/.test(x)).sort().reverse();
+  const yrs = [...new Set([...state.docs.map(d => String(d.date||'').slice(0,4)), String((new Date()).getFullYear()), String((new Date()).getFullYear()-1)])].filter(x => /^[0-9]{4}$/.test(x)).sort().reverse(); // v1.36.026: vždy aj minulý rok (aj keď v ňom ešte nie sú doklady)
   const stock = computeStock();
   // predaj = výdajky za zvolený rok
   const sales = state.docs.filter(d => d.type === 'V' && String(d.date||'').slice(0,4) === y);
-  // dashboard (v1.08.000): tržby (výdajky) a nákupy (príjemky) po mesiacoch
-  const monthV = new Array(12).fill(0), monthP = new Array(12).fill(0);
-  state.docs.forEach(d => {
-    const ds = String(d.date||'');
-    if (ds.slice(0,4) !== y) return;
-    const m = Number(ds.slice(5,7)); if (m < 1 || m > 12) return;
-    const sum = (d.lines||[]).reduce((t,l) => t + (Number(l.qty)||0)*(Number(l.price)||0), 0);
-    if (d.type === 'V') monthV[m-1] += sum; else if (d.type === 'P') monthP[m-1] += sum;
-  });
   const agg = {};
   state.items.forEach(i => agg[i.id] = {it:i, qty:0, weight:0, rev:0, mar:0});
   sales.forEach(d => d.lines.forEach(l => {
@@ -3637,31 +3684,101 @@ function renderStats() {
   </div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin-bottom:10px">
     <div class="card" style="margin:0">
-      <h3 style="margin:0 0 6px">📈 Tržby po mesiacoch ${esc(y)}</h3>
-      ${statBarSVG(monthV, ['jan','feb','mar','apr','máj','jún','júl','aug','sep','okt','nov','dec'], anCol('#3b5bdb', '#416ed3'))}
+      <h3 style="margin:0 0 6px">🧾 Fakturácia – nákupy, tržby a hrubý zisk po mesiacoch ${esc(y)}</h3>
+      ${(() => { // v1.36.027: prijaté faktúry (FI = nákupy) + vystavené faktúry (F = tržby); hrubý zisk z DÁT VYSTAVENÝCH FAKTÚR (FIFO náklad viazaný na faktúru + fixný náklad – rovnako ako v sekcii Fakturácia)
+        if (!cpXlsxOk()) return '<p class="muted">Fakturácia je dostupná iba v pláne <b>Legend</b>.</p>';
+        const fc = computeFakCosts();
+        const vyst = new Array(12).fill(0), prij = new Array(12).fill(0), zi = new Array(12).fill(0);
+        state.docs.filter(d => d.type === 'F' || d.type === 'FI').forEach(d => {
+          const ds = String(d.date||'');
+          if (ds.slice(0,4) !== y) return;
+          const m = Number(ds.slice(5,7)); if (m < 1 || m > 12) return;
+          const sum = (d.lines||[]).reduce((t,l) => t + (Number(l.qty)||0)*(Number(l.price)||0), 0);
+          if (d.type === 'FI') prij[m-1] += sum;
+          else { vyst[m-1] += sum; zi[m-1] += sum - (fc[d.id]||0) - (Number(d.fixCost)||0); } // hrubý zisk podľa vystavenej faktúry
+        });
+        const n = vatOn() ? ' bez DPH' : '';
+        return statGroupedSVG(MES_SK, [
+          {name:'Prijaté faktúry' + n, color:anCol('#15803d', '#8cad49'), values:prij, fmtV:v=>fmt(v) + ' €'},
+          {name:'Vystavené faktúry' + n, color:anCol('#3b5bdb', '#416ed3'), values:vyst, fmtV:v=>fmt(v) + ' €'},
+          {name:'Hrubý zisk', color:anCol('#b45309', '#d97706'), values:zi, fmtV:v=>fmt(v) + ' €'}
+        ]);
+      })()}
     </div>
     <div class="card" style="margin:0">
-      <h3 style="margin:0 0 6px">🚚 Nákupy po mesiacoch ${esc(y)}</h3>
-      ${statBarSVG(monthP, ['jan','feb','mar','apr','máj','jún','júl','aug','sep','okt','nov','dec'], anCol('#15803d', '#8cad49'))}
+      <h3 style="margin:0 0 6px">🛠 Služby – tržby po typoch ${esc(y)}</h3>
+      ${(() => { // v1.36.024: tržby zo sekcie Služby, zložený stĺpec podľa typu služby
+        const pal = ['#3b5bdb', '#15803d', '#b45309', '#7e22ce', '#0891b2', '#be123c', '#0e7490', '#a16207'];
+        const typOrder = [];
+        (state.sluzbaTypy||[]).forEach(t => { if (t && t.name && !typOrder.includes(String(t.name))) typOrder.push(String(t.name)); });
+        const typs = {};
+        state.transport.forEach(t => {
+          const ds = String(t.date||'');
+          if (ds.slice(0,4) !== y) return;
+          const m = Number(ds.slice(5,7)); if (m < 1 || m > 12) return;
+          const typ = String(t.typ||'Doprava');
+          if (!typOrder.includes(typ)) typOrder.push(typ);
+          if (!typs[typ]) typs[typ] = new Array(12).fill(0);
+          typs[typ][m-1] += (Number(t.qty)||0)*(Number(t.price)||0);
+        });
+        const stacks = typOrder.map((typ, i) => ({name: typ, color: pal[i % pal.length], values: typs[typ] || new Array(12).fill(0)}));
+        if (!stacks.some(s => s.values.some(v => v > 0))) return '<p class="muted">Za tento rok zatiaľ nie sú žiadne tržby v sekcii Služby.</p>';
+        return statStackedSVG(MES_SK, stacks);
+      })()}
     </div>
   </div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px;margin-bottom:10px">
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin-bottom:10px">
     <div class="card" style="margin:0">
-      <h3 style="margin:0 0 6px">🏆 TOP 5 – podľa množstva</h3>
-      <table>${top('qty', a => fmt(a.qty,2) + ' ' + (a.it.unit||'ks'))}</table>
+      <h3 style="margin:0 0 6px">📈 Marža % po mesiacoch ${esc(y)}</h3>
+      ${(() => { // v1.36.027: marža % = hrubý zisk (z dát vystavených faktúr) / vystavené × 100
+        if (!cpXlsxOk()) return '<p class="muted">Fakturácia je dostupná iba v pláne <b>Legend</b>.</p>';
+        const fc = computeFakCosts();
+        const vyst = new Array(12).fill(0), zi = new Array(12).fill(0);
+        state.docs.filter(d => d.type === 'F').forEach(d => {
+          const ds = String(d.date||'');
+          if (ds.slice(0,4) !== y) return;
+          const m = Number(ds.slice(5,7)); if (m < 1 || m > 12) return;
+          const sum = (d.lines||[]).reduce((t,l) => t + (Number(l.qty)||0)*(Number(l.price)||0), 0);
+          vyst[m-1] += sum;
+          zi[m-1] += sum - (fc[d.id]||0) - (Number(d.fixCost)||0);
+        });
+        const mar = vyst.map((v, i) => v > 0 ? 100*zi[i]/v : 0);
+        return statGroupedSVG(MES_SK, [{name:'Marža %', color:anCol('#0e7490', '#22d3ee'), values:mar, fmtV:v=>fmt(v,1) + ' %'}]);
+      })()}
     </div>
     <div class="card" style="margin:0">
-      <h3 style="margin:0 0 6px">⚖️ TOP 5 – podľa váhy</h3>
-      <table>${top('weight', a => fmt(a.weight,2) + ' kg')}</table>
+      <h3 style="margin:0 0 6px">⚖️ Tržby za posledné 3 roky (${esc(String(Number(y)-2))}–${esc(y)})</h3>
+      ${(() => { // v1.36.027: porovnanie tržieb (fakturácia) za posledné 3 roky
+        if (!cpXlsxOk()) return '<p class="muted">Fakturácia je dostupná iba v pláne <b>Legend</b>.</p>';
+        const years = [String(Number(y)-2), String(Number(y)-1), y];
+        const cols = [anCol('#cbd5e1', '#94a3b8'), anCol('#93c5fd', '#60a5fa'), anCol('#3b5bdb', '#416ed3')];
+        const per = {}; years.forEach(yy => per[yy] = new Array(12).fill(0));
+        state.docs.filter(d => d.type === 'F').forEach(d => {
+          const yr = String(d.date||'').slice(0,4); if (!per[yr]) return;
+          const m = Number(String(d.date||'').slice(5,7)); if (m < 1 || m > 12) return;
+          per[yr][m-1] += (d.lines||[]).reduce((t,l) => t + (Number(l.qty)||0)*(Number(l.price)||0), 0);
+        });
+        return statGroupedSVG(MES_SK, years.map((yy, i) => ({name:'Tržby ' + yy, color:cols[i], values:per[yy], fmtV:v=>fmt(v) + ' €'})));
+      })()}
     </div>
+    ${vatOn() ? `
     <div class="card" style="margin:0">
-      <h3 style="margin:0 0 6px">💰 TOP 5 – podľa tržby</h3>
-      <table>${top('rev', a => fmt(a.rev) + ' €')}</table>
-    </div>
-    <div class="card" style="margin:0">
-      <h3 style="margin:0 0 6px">📈 TOP 5 – podľa marže</h3>
-      <table>${top('mar', a => fmt(a.mar) + ' €')}</table>
-    </div>
+      <h3 style="margin:0 0 6px">💰 Súhrn DPH po mesiacoch ${esc(y)}</h3>
+      ${(() => { // v1.36.025: DPH z fakturácie po mesiacoch (len pre platiteľov DPH)
+        if (!cpXlsxOk()) return '<p class="muted">Fakturácia je dostupná iba v pláne <b>Legend</b>.</p>';
+        const vat = new Array(12).fill(0);
+        state.docs.filter(d => d.type === 'F').forEach(d => {
+          const ds = String(d.date||'');
+          if (ds.slice(0,4) !== y) return;
+          const m = Number(ds.slice(5,7)); if (m < 1 || m > 12) return;
+          (d.lines||[]).forEach(l => {
+            const dph = (l.dph === '' || l.dph === undefined || l.dph === null) ? (Number(state.dph)||0) : (Number(l.dph)||0);
+            vat[m-1] += (Number(l.qty)||0)*(Number(l.price)||0)*(dph/100);
+          });
+        });
+        return statGroupedSVG(MES_SK, [{name:'DPH', color:anCol('#7e22ce', '#a855f7'), values:vat, fmtV:v=>fmt(v) + ' €'}]);
+      })()}
+    </div>` : ''}
   </div>
   <div class="card">
     <h3 style="margin:0 0 6px">🛠 Tržby za služby ${esc(y)} – po mesiacoch</h3>
@@ -3725,6 +3842,24 @@ function renderStats() {
       <p class="muted" style="margin-top:6px">Skladová cena = FIFO náklad tovaru viazaného na faktúru cez prepojenú výdajku; faktúry bez výdajky sa ocenia podľa FIFO vrstiev v čase faktúry (odhad). Služby nemajú skladovú cenu, hrubý zisk = suma bez DPH − skladová cena.</p>`;
     })()}
   </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px;margin-bottom:10px">
+    <div class="card" style="margin:0">
+      <h3 style="margin:0 0 6px">🏆 TOP 5 – podľa množstva</h3>
+      <table>${top('qty', a => fmt(a.qty,2) + ' ' + (a.it.unit||'ks'))}</table>
+    </div>
+    <div class="card" style="margin:0">
+      <h3 style="margin:0 0 6px">⚖️ TOP 5 – podľa váhy</h3>
+      <table>${top('weight', a => fmt(a.weight,2) + ' kg')}</table>
+    </div>
+    <div class="card" style="margin:0">
+      <h3 style="margin:0 0 6px">💰 TOP 5 – podľa tržby</h3>
+      <table>${top('rev', a => fmt(a.rev) + ' €')}</table>
+    </div>
+    <div class="card" style="margin:0">
+      <h3 style="margin:0 0 6px">📈 TOP 5 – podľa marže</h3>
+      <table>${top('mar', a => fmt(a.mar) + ' €')}</table>
+    </div>
+  </div>
   ${(() => {
     // tržby podľa odberateľov (výdajky) a nákupy podľa dodávateľov (príjemky) za zvolený rok
     const collS = new Intl.Collator('sk', {numeric:true, sensitivity:'base'});
@@ -3761,7 +3896,7 @@ function renderStats() {
         </table>
       </div>`;
     };
-    return tbl(revBy, 'cust', statCustSort, '👥 Odberatelia – tržby za rok') + tbl(purBy, 'sup', statSupSort, '🚚 Dodávatelia – nákupy za rok');
+    return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px">' + tbl(purBy, 'sup', statSupSort, '🚚 Dodávatelia – nákupy za rok') + tbl(revBy, 'cust', statCustSort, '👥 Odberatelia – tržby za rok') + '</div>'; // v1.36.024: vedľa seba – dodávatelia vľavo, odberatelia vpravo
   })()}
   </div>`;
 }
@@ -6286,7 +6421,7 @@ function printYearSummary(year) {
     ${fakTable}
     <p class="muted" style="font-size:11px;margin-top:10px">Marža je počítaná z aktuálnej priemernej nákupnej ceny (FIFO). Položky a služby bez nákupnej ceny (napr. strih/ohyb, doprava) majú maržu rovnú celej predajnej sume. Skladová hodnota = aktuálny stav skladu, nie stav k 31. 12. Zaplatené/nezaplatené faktúry = aktuálny stav podľa odškrtnutia. DPH na odvedenie je orientačný rozdiel DPH z faktúr (bez knihy predpisov); vystavené faktúry zahŕňajú aj odoslané e-faktúry.</p>
   </div>`;
-  window.print();
+  printWithTitle('Ročný súhrn ' + year); // v1.36.022: názov súboru pri uložení PDF
   $('#printArea').innerHTML = '';
 }
 // ====== Stav na sklade (tlač k zvolenému dňu) ======
@@ -6357,7 +6492,7 @@ function printStockState(upTo, showZero, showNeg, showSvc) {
       <div><b>Podpis a razítko:</b></div>
     </div>
   </div>`;
-  window.print();
+  printWithTitle('Stav na sklade' + (upTo ? ' ' + String(upTo) : '')); // v1.36.022: názov súboru pri uložení PDF
   $('#printArea').innerHTML = '';
 }
 // ====== Sekcia Doprava (v1.30.000): evidencia jázd, príznaky vyfakturované/zaplatené, výkaz dopravy ======
@@ -6723,7 +6858,7 @@ function printTransportReport(from, to, partner, typ) { // v1.35.002: výkaz slu
   }));
   Promise.all(waits).then(() => {
     // v1.35.024 (desktop v1.3.4): výkaz služieb (a ostatné výkazy) je úplne BEZ päty – stránkovanie necháme na prehliadač
-    window.print(); pa.innerHTML = '';
+    printWithTitle('Výkaz služieb' + ((from || to) ? ' ' + String(from || '') + (to ? ' ' + String(to) : '') : '')); pa.innerHTML = ''; // v1.36.022: názov súboru pri uložení PDF
   });
 }
 
@@ -7091,6 +7226,15 @@ function renderSettings() {
 }
 // ====== Tlač dodacieho listu ======
 const docTitle = (d) => d.type === 'P' ? 'Príjemka' : d.type === 'C' ? 'Cenová ponuka' : d.type === 'M' ? 'Manko' : d.type === 'R' ? 'Prebytok' : d.type === 'F' ? 'Faktúra' : 'Dodací list'; // v1.23.000: typ F = faktúra
+// v1.36.022: názov súboru pri ukladaní z tlače („Uložiť ako PDF“) – prehliadač použije document.title, takže ho pred tlačou nastavíme podľa dokladu/výkazu (rovnako ako v offline desktop verzii) a po tlači vrátime pôvodný titulok
+function printWithTitle(name) {
+  const prev = document.title;
+  try { document.title = String(name || 'wexio').replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim() || 'wexio'; } catch (e) {}
+  const restore = () => { try { document.title = prev; } catch (e) {} };
+  window.addEventListener('afterprint', restore, { once: true });
+  window.print();
+  setTimeout(restore, 500); // poistka, keby afterprint nezbehol
+}
 // riadky položiek s cenami (prázdne DPH = riadok bez DPH, v tlači/PDF sa nechá prázdne miesto)
 function docLineData(d) {
   return d.lines.map(l => {
@@ -7264,7 +7408,7 @@ function printDoc(docId) { // v1.28.003: počká na načítanie loga – inak pr
         }
       }
     } catch (e) { /* pri chybe tlač bez odsunutia */ }
-    window.print(); pa.innerHTML = '';
+    printWithTitle(docTitle(d) + ' ' + String(d.ref || '').trim()); pa.innerHTML = ''; // v1.36.022: názov súboru pri uložení PDF = typ dokladu + číslo
   });
 }
 // ====== Generátor PDF (vložený v appke, funguje aj offline na NAS) ======
@@ -10630,7 +10774,7 @@ const E2EE = {
   // Vďaka tomu záchranný kód skutočne expendované dáta odomkne (v1 šifrovala dáta priamo kľúčom
   // z hesla, takže kód nemohol nikdy fungovať). blobV = verzia formátu (1 = stará, 2 = nová).
   key: null, curSalt: '', curVerifier: '', blobV: 1, curWrapPw: null, curWrapSeed: null, curSeedEnc: null,
-  b64: a => btoa(String.fromCharCode(...new Uint8Array(a))),
+  b64: a => { const u = new Uint8Array(a); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); }, // v1.35.026: po blokoch – spread na celom poli pretečie call stack pri veľkých dátach (import služieb = "Maximum call stack size exceeded")
   unb64: s => Uint8Array.from(atob(s), c => c.charCodeAt(0)),
   async derive(pass, saltB64) { // PBKDF2-SHA256 (600 000 iterácií) -> AES-256-GCM
     const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
