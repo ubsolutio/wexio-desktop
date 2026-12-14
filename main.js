@@ -83,7 +83,29 @@ const TOOLBAR_HTML = `
 </script>
 `;
 
+// v1.2.2: predvolený názov PDF odvodený od dokladu – výdajka/príjemka/CP/faktúra
+// -> "Výdajka č.20260013", výkaz -> "Výkaz služieb 2026" (rok z Obdobia).
+let wxPdfName = ''; // naplní sa pri otvorení náhľadu, prázdne = fallback wexio-doklad.pdf
+function wxPdfNameFromHtml(html) {
+  try {
+    const txt = html
+      .replace(/<style[\s\S]*?<\/style>/g, ' ')
+      .replace(/<script[\s\S]*?<\/script>/g, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/\s+/g, ' ');
+    const docM = txt.match(/(Výdajka|Príjemka|Cenová ponuka|Faktúra|Manko|Prebytok|Dodací list) č\. ([0-9A-Za-z\-\/]+)/);
+    if (docM) return docM[1] + ' č.' + docM[2];
+    if (/Výkaz služieb/.test(txt)) {
+      const y = txt.match(/Obdobie: \d{2}\.\d{2}\.(\d{4})/);
+      return 'Výkaz služieb' + (y ? ' ' + y[1] : '');
+    }
+  } catch (e) {}
+  return '';
+}
+
 function showPrintPreview(html) {
+  wxPdfName = wxPdfNameFromHtml(html).replace(/[\\\/:*?"<>|]/g, '-').trim(); // cesta/netlačiteľné znaky mimo názov
   if (previewWindow) { try { previewWindow.close(); } catch (e) {} previewWindow = null; }
   const doc = html
     .replace('</head>', '<style>' + TOOLBAR_CSS + '</style></head>')
@@ -125,7 +147,7 @@ async function savePdf(wc) {
   try {
     const buf = await makePdf(wc);
     const r = await dialog.showSaveDialog(BrowserWindow.fromWebContents(wc), {
-      title: 'Uložiť ako PDF', defaultPath: 'wexio-doklad.pdf',
+      title: 'Uložiť ako PDF', defaultPath: (wxPdfName || 'wexio-doklad') + '.pdf', // v1.2.2: názov podľa dokladu
       filters: [{ name: 'PDF', extensions: ['pdf'] }]
     });
     if (r && !r.canceled && r.filePath) fs.writeFileSync(r.filePath, buf);
@@ -138,7 +160,7 @@ async function savePdf(wc) {
 async function printViaPdf(wc) {
   try {
     const buf = await makePdf(wc);
-    const tmp = path.join(app.getPath('temp'), 'wexio-tlac.pdf');
+    const tmp = path.join(app.getPath('temp'), (wxPdfName || 'wexio-doklad') + '.pdf'); // v1.2.2: názov podľa dokladu
     fs.writeFileSync(tmp, buf);
     shell.openPath(tmp);
   } catch (e) {}

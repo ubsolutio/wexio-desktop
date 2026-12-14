@@ -101,6 +101,19 @@ function companyByCid(cid) { // cid z query; chýbajúci/neznámy → null (expl
   return getCompanies().find(c => c.id === String(cid)) || null;
 }
 
+// ====== v1.3.0: heslo na firmu (desktop) – scrypt hash so soľou v companies.json (c.pass = {s, h}) ======
+function hashPass(pw, saltHex) {
+  return crypto.scryptSync(String(pw), Buffer.from(saltHex, 'hex'), 32).toString('hex');
+}
+function verifyCompanyPass(c, pw) {
+  if (!c || !c.pass || !c.pass.s || !c.pass.h) return false;
+  try {
+    const h = Buffer.from(hashPass(pw, c.pass.s), 'hex');
+    const stored = Buffer.from(c.pass.h, 'hex');
+    return h.length === stored.length && crypto.timingSafeEqual(h, stored);
+  } catch (e) { return false; }
+}
+
 function dailyBackup(c) { // jedna záloha na deň per firma (rovnaká filozofia ako online verzia)
   try {
     const today = new Date().toISOString().slice(0, 10);
@@ -133,7 +146,7 @@ function json(res, code, obj, extraHeaders) {
 function handleCompaniesApi(req, res, urlObj) {
   const fn = urlObj.searchParams.get('fn');
   if (fn === 'wxcompanies') { // GET: zoznam firiem pre picker a Nastavenia
-    const list = getCompanies().map(c => ({ id: c.id, name: c.name, file: sanitizeFile(c.file), hasData: fs.existsSync(companyDataFile(c)) }));
+    const list = getCompanies().map(c => ({ id: c.id, name: c.name, file: sanitizeFile(c.file), hasData: fs.existsSync(companyDataFile(c)), locked: !!(c.pass && c.pass.h), hasLogo: !!companyLogoOf(c) })); // v1.3.1: hasLogo = firma má v Nastaveniach logo; v1.3.0: locked = firma má heslo
     return json(res, 200, { ok: true, companies: list });
   }
   if (fn === 'wxcompanysave') { // POST: vytvoriť novú (bez id) alebo premenovať firmu (s id)
@@ -176,12 +189,53 @@ function handleCompaniesApi(req, res, urlObj) {
     audit('COMPANY DEL: ' + c.name);
     return json(res, 200, { ok: true, companies: reg.companies });
   }
+  if (fn === 'wxcompanylogo') { // v1.3.1: logo firmy (data URL z Nastavení) pre výber firiem
+    const id = String(urlObj.searchParams.get('id') || '');
+    const c = getCompanies().find(x => x.id === id);
+    if (!c) return json(res, 404, { ok: false, error: 'Firma sa nenašla.' });
+    return json(res, 200, { ok: true, logo: companyLogoOf(c) || '' });
+  }
+  if (fn === 'wxcheckpass') { // v1.3.0: overenie hesla firmy (picker + zmena/zmazanie)
+    const id = String(urlObj.searchParams.get('id') || '');
+    const c = getCompanies().find(x => x.id === id);
+    if (!c) return json(res, 404, { ok: false, error: 'Firma sa nenašla.' });
+    if (!c.pass) return json(res, 200, { ok: true }); // bez hesla – priechod
+    return json(res, 200, { ok: verifyCompanyPass(c, String(urlObj.searchParams.get('pw') || '')) });
+  }
+  if (fn === 'wxsetpass') { // v1.3.0: nastaviť / zmeniť (nw neprázdne) alebo zmazať (nw prázdne) heslo firmy
+    const id = String(urlObj.searchParams.get('id') || '');
+    const cur = String(urlObj.searchParams.get('cur') || '');
+    const nw = String(urlObj.searchParams.get('nw') || '');
+    const reg = loadRegistry();
+    if (!reg) return json(res, 404, { ok: false, error: 'Registr firiem neexistuje.' });
+    const c = reg.companies.find(x => x.id === id);
+    if (!c) return json(res, 404, { ok: false, error: 'Firma sa nenašla.' });
+    if (c.pass && !verifyCompanyPass(c, cur)) return json(res, 403, { ok: false, error: 'Nesprávne aktuálne heslo.' });
+    if (nw === '') {
+      delete c.pass;
+      saveRegistry(reg);
+      audit('COMPANY PASS DEL: ' + c.name);
+      return json(res, 200, { ok: true, has: false });
+    }
+    if (nw.length < 3) return json(res, 400, { ok: false, error: 'Heslo musí mať aspoň 3 znaky.' });
+    const salt = crypto.randomBytes(16).toString('hex');
+    c.pass = { s: salt, h: hashPass(nw, salt) };
+    saveRegistry(reg);
+    audit('COMPANY PASS SET: ' + c.name);
+    return json(res, 200, { ok: true, has: true });
+  }
   return false; // nie je to companies fn
+}
+
+function companyLogoOf(c) { // v1.3.1: logo firmy (data URL) z dátového súboru (state.companyLogo z Nastavení)
+  const r = loadData(c.id);
+  if (r && r.state && r.state.companyLogo && typeof r.state.companyLogo === 'string') return r.state.companyLogo;
+  return '';
 }
 
 function handleApi(req, res, urlObj, body) {
   const fn = urlObj.searchParams.get('fn') || '';
-  if (fn === 'wxcompanies' || fn === 'wxcompanysave' || fn === 'wxcompanydel') { // v1.1.4: presné mená (prefix 'wxcompany' nezachytil 'wxcompanies'!)
+  if (fn === 'wxcompanies' || fn === 'wxcompanysave' || fn === 'wxcompanydel' || fn === 'wxcheckpass' || fn === 'wxsetpass' || fn === 'wxcompanylogo') { // v1.3.1: + logo // v1.3.0: + heslá // v1.1.4: presné mená (prefix 'wxcompany' nezachytil 'wxcompanies'!)
     handleCompaniesApi(req, res, urlObj);
     return;
   }

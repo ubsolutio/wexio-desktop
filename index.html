@@ -35,7 +35,7 @@ document.head.appendChild(st2);
 // STABILNA verzia (tag vY.Y.Y, nie pre-release/draft), hore sa zobrazi pruh s odkazom
 // na stiahnutie. Odskrtnutie sa zapamata az do dalsej novej verzie. Offline = ticho.
 (function () {
-  var VER = '1.2.1'; // desktop verzia – pri kazdom vydani aktualizovat (rovnako ako package.json)
+  var VER = '1.3.3'; // desktop verzia – pri kazdom vydani aktualizovat (rovnako ako package.json)
   var REPO = 'ubsolutio/wexio-desktop';
   var LS_AT = 'wxUpdateCheckAt', LS_DISM = 'wxUpdateDismissed';
   function parseTag(t) { var m = /^v(\d+)\.(\d+)\.(\d+)$/.exec(String(t || '')); return m ? [+m[1], +m[2], +m[3]] : null; }
@@ -160,7 +160,7 @@ document.head.appendChild(st2);
     + '<rect x="4" y="26" width="10" height="10" fill="#1e3a5f"/>'
     + '<rect x="19" y="28" width="10" height="8" fill="#f59e0b"/>'
     + '<rect x="34" y="26" width="10" height="10" fill="#1e3a5f"/></svg>';
-  var COMPANIES = [], CAN_SKIP = false, DEL_MODE = false, DEL_TARGET = null;
+  var COMPANIES = [], CAN_SKIP = false, DEL_MODE = false, DEL_TARGET = null, PASS_TARGET = null; // v1.3.0: PASS_TARGET = firma čakajúca na heslo
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function ses() { try { return JSON.parse(localStorage.getItem(LS_SES) || '{}') || {}; } catch (e) { return {}; } }
   function setSesCompany(c) { try { var s = ses(); s.cid = c.id; s.name = c.name; localStorage.setItem(LS_SES, JSON.stringify(s)); } catch (e) {} }
@@ -180,7 +180,7 @@ document.head.appendChild(st2);
   }
   function openPicker(canSkip) {
     CAN_SKIP = !!canSkip;
-    DEL_MODE = false; DEL_TARGET = null;
+    DEL_MODE = false; DEL_TARGET = null; PASS_TARGET = null;
     fetchCompanies().then(function (j) {
       if (!j || !j.companies) return;
       COMPANIES = j.companies;
@@ -208,6 +208,18 @@ document.head.appendChild(st2);
       openPicker(CAN_SKIP);
     });
   }
+  function loadPickerLogos(companies, ov) { // v1.3.1: nahradi emoji 🏢/🔒 logom firmy z Nastavení (ak je nastavené)
+    companies.forEach(function (c, i) {
+      if (!c.hasLogo) return;
+      fetch('api.php?fn=wxcompanylogo&id=' + encodeURIComponent(c.id)).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        if (!j || !j.ok || !j.logo) return;
+        var slot = ov.querySelector('#wxcIcon-' + i);
+        if (!slot || !slot.isConnected) return; // picker už prekreslený/zatvorený
+        slot.innerHTML = '<img src="' + j.logo + '" alt="" style="height:24px;width:24px;object-fit:contain;border-radius:5px;background:#fff">';
+        if (c.locked) slot.title = '🔒 chránené heslom';
+      }).catch(function () {});
+    });
+  }
   function renderPicker() {
     var companies = COMPANIES;
     var first = companies.length === 0;
@@ -220,7 +232,7 @@ document.head.appendChild(st2);
     if (DEL_MODE) {
       rows = companies.map(function (c, i) {
         return '<div style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:0 0 8px;padding:10px 12px;border:1px solid #f3d7d7;border-radius:10px;background:#fdf6f6">'
-          + '<span style="font-size:18px">🏢</span>'
+          + '<span id="wxcIcon-' + i + '" style="font-size:18px;display:inline-flex;align-items:center;justify-content:center;height:24px;min-width:24px">🏢</span>'
           + '<span style="flex:1"><b style="font-size:13.5px">' + esc(c.name) + '</b>'
           + '<br><span class="muted" style="font-size:11px">' + esc(c.file) + (c.hasData === false ? ' · <i>bez dát</i>' : '') + '</span></span>'
           + '<button class="wxTrash" data-i="' + i + '" title="Vymazať firmu ' + esc(c.name) + '" style="cursor:pointer;border:none;border-radius:8px;padding:7px 10px;font-size:15px;background:#fee2e2;color:#b91c1c">🗑</button>'
@@ -229,9 +241,9 @@ document.head.appendChild(st2);
     } else {
       rows = companies.map(function (c, i) {
         return '<button class="wxcPick" data-i="' + i + '" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:0 0 8px;padding:11px 14px;border:1px solid #e2e6ee;border-radius:10px;background:#f8f9fc;cursor:pointer;font:inherit">'
-          + '<span style="font-size:18px">🏢</span>'
+          + '<span id="wxcIcon-' + i + '" style="font-size:18px;display:inline-flex;align-items:center;justify-content:center;height:24px;min-width:24px">' + (c.locked ? '🔒' : '🏢') + '</span>'
           + '<span style="flex:1"><b style="font-size:13.5px">' + esc(c.name) + '</b>'
-          + '<br><span class="muted" style="font-size:11px">' + esc(c.file) + (c.hasData === false ? ' · <i>bez dát</i>' : '') + '</span></span>'
+          + '<br><span class="muted" style="font-size:11px">' + esc(c.file) + (c.hasData === false ? ' · <i>bez dát</i>' : '') + (c.locked ? ' · <i>chránené heslom</i>' : '') + '</span></span>'
           + '<span style="color:#3b5bdb;font-weight:700">→</span></button>';
       }).join('');
     }
@@ -245,6 +257,16 @@ document.head.appendChild(st2);
         + '<button class="btn sec" id="wxDelCancel" style="width:100%;padding:8px;margin-top:6px">Zrušiť</button>'
         + '</div>';
     }
+    var passBox = ''; // v1.3.0: zadanie hesla firmy
+    if (PASS_TARGET) {
+      passBox = '<div style="margin:4px 0 8px;padding:12px;border:1px solid #dbe4f3;border-radius:10px;background:#f4f7fd;text-align:left">'
+        + '<b style="font-size:13px">🔒 Firma „' + esc(PASS_TARGET.name) + '“ je chránená heslom</b>'
+        + '<div class="field" style="margin:8px 0 4px"><input id="wxPassIn" type="password" placeholder="Heslo" autocomplete="off" style="width:100%;padding:8px 9px;font:inherit"></div>'
+        + '<div id="wxPassErr" style="color:#b91c1c;font-size:12px;min-height:16px"></div>'
+        + '<button class="btn" id="wxPassOk" style="width:100%;padding:9px">Odomknúť firmu</button>'
+        + '<button class="btn sec" id="wxPassCancel" style="width:100%;padding:8px;margin-top:6px">Zrušiť</button>'
+        + '</div>';
+    }
     ov.innerHTML = '<div style="background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.35);max-width:380px;width:100%;padding:26px 26px 20px;text-align:center">'
       + '<div style="width:64px;height:64px;margin:2px auto 6px">' + LOGO + '</div>'
       + '<h2 style="margin:0;font-size:32px;font-weight:800;letter-spacing:-1px;color:#1e3a5f">wexio</h2>'
@@ -254,7 +276,7 @@ document.head.appendChild(st2);
           : '<p class="muted" style="margin:0 14px 0 0;font-size:12px;display:inline-block">' + (DEL_MODE ? 'Kliknite na 🗑 pri firme, ktorú chcete vymazať' : 'Vyberte firmu, ktorú chcete otvoriť') + '</p>'
             + (DEL_MODE ? '<button class="btn sec" id="wxDelOff" style="display:inline-block;margin:0 0 0 8px;font-size:12px;padding:5px 10px">✕ Vymazávanie</button>' : ''))
       + (first ? '' : '<div style="max-height:44vh;overflow:auto;margin-top:10px">' + rows + '</div>')
-      + confirmBox
+      + confirmBox + passBox
       + (DEL_TARGET ? '' : '<div style="border-top:1px solid #e5e7eb;margin:12px 0 10px"></div>'
         + '<button class="btn sec" id="wxNewCompany" style="width:100%;padding:9px;display:' + (first ? 'none' : 'block') + '">➕ Vytvoriť novú firmu</button>'
         + (first || DEL_MODE ? '' : '<button class="btn sec" id="wxDelMode" style="width:100%;padding:9px;margin-top:6px;border-color:#b91c1c;color:#b91c1c">🗑 Vymazať firmu</button>'))
@@ -264,14 +286,19 @@ document.head.appendChild(st2);
       + '<div id="wxNcErr" style="color:#b91c1c;font-size:12px;min-height:16px;margin-top:6px"></div>'
       + '<button class="btn" id="wxNcCreate" style="width:100%;padding:9px;margin-top:2px">Vytvoriť firmu</button>'
       + '</div>'
-      + (CAN_SKIP && !first ? '<a href="#" id="wxSkip" style="display:block;margin-top:12px;font-size:12px;color:#6b7280;text-decoration:none">Pokračovať s firmou ' + esc(ses().name || '…') + '</a>' : '')
+      + (CAN_SKIP && !first && !companies.some(function (c) { return c.id === ses().cid && c.locked; }) ? '<a href="#" id="wxSkip" style="display:block;margin-top:12px;font-size:12px;color:#6b7280;text-decoration:none">Pokračovať s firmou ' + esc(ses().name || '…') + '</a>' : '')
       + '</div>';
     document.body.appendChild(ov);
+    loadPickerLogos(companies, ov); // v1.3.1: dotiahni logá firiem
 
     Array.prototype.forEach.call(ov.querySelectorAll('.wxcPick'), function (b) {
       b.onmouseenter = function () { b.style.borderColor = '#3b5bdb'; b.style.background = '#eef2fd'; };
       b.onmouseleave = function () { b.style.borderColor = '#e2e6ee'; b.style.background = '#f8f9fc'; };
-      b.onclick = function () { enterCompany(companies[Number(b.dataset.i)]); };
+      b.onclick = function () {
+        var c = companies[Number(b.dataset.i)];
+        if (c.locked) { PASS_TARGET = c; renderPicker(); } // v1.3.0: firma s heslom – najprv odomknutie
+        else enterCompany(c);
+      };
     });
     Array.prototype.forEach.call(ov.querySelectorAll('.wxTrash'), function (b) {
       b.onclick = function () { DEL_TARGET = companies[Number(b.dataset.i)]; renderPicker(); };
@@ -303,6 +330,24 @@ document.head.appendChild(st2);
         openPicker(CAN_SKIP); // po vytvorení NASPÄŤ na prihlasovaciu obrazovku (žiadne automatické prihlásenie)
       });
     };
+    if (PASS_TARGET) { // v1.3.0: overenie hesla pri vstupe do firmy
+      var pCancel = ov.querySelector('#wxPassCancel');
+      if (pCancel) pCancel.onclick = function () { PASS_TARGET = null; renderPicker(); };
+      var pOk = ov.querySelector('#wxPassOk'), pIn = ov.querySelector('#wxPassIn'), pErr = ov.querySelector('#wxPassErr');
+      if (pOk && pIn) {
+        pIn.focus();
+        var tryPass = function () {
+          var v = pIn.value || '';
+          if (!v) { pErr.textContent = 'Zadajte heslo.'; pIn.focus(); return; }
+          apiCompanies('wxcheckpass&id=' + encodeURIComponent(PASS_TARGET.id) + '&pw=' + encodeURIComponent(v)).then(function (j) {
+            if (j && j.ok) { var c = PASS_TARGET; PASS_TARGET = null; enterCompany(c); }
+            else { pErr.textContent = 'Nesprávne heslo.'; pIn.value = ''; pIn.focus(); }
+          });
+        };
+        pOk.onclick = tryPass;
+        pIn.onkeydown = function (e) { if (e.key === 'Enter') tryPass(); };
+      }
+    }
     var skip = ov.querySelector('#wxSkip');
     if (skip) skip.onclick = function (e) { e.preventDefault(); markPicked(); ov.remove(); };
   }
@@ -323,6 +368,77 @@ document.head.appendChild(st2);
     openPicker(true);
   }, true);
 
+  // ---------- v1.3.0: Nastavenia -> Heslo na firmu ----------
+  window.wxAfterSettings = function () {
+    var body = document.getElementById('wxSecBody');
+    if (!body) return; // web verzia alebo iná sekcia
+    var cid = (ses() || {}).cid;
+    fetchCompanies().then(function (j) {
+      if (!j || !j.companies) { body.textContent = 'Stav hesla sa nepodarilo načítať.'; return; }
+      var me = j.companies.filter(function (c) { return c.id === cid; })[0] || j.companies[0];
+      if (!me) { body.textContent = 'Firma sa nenašla.'; return; }
+      var locked = !!me.locked;
+      body.innerHTML = '<p style="margin:4px 0 8px">Firma <b>' + esc(me.name) + '</b> ' + (locked
+          ? 'je chránená heslom.' : 'nemá nastavené heslo.') + '</p>'
+        + '<button class="btn" id="wxSecSet">' + (locked ? '✎ Zmeniť heslo' : '🔑 Nastaviť heslo') + '</button>'
+        + (locked ? ' <button class="btn danger" id="wxSecDel" style="margin-left:6px">🗑 Zmazať heslo</button>' : '')
+        + ' <button class="btn sec" id="wxSecRename" style="margin-left:6px">✎ Premenovať firmu</button>' // v1.3.2
+        + '<div id="wxSecForm" style="display:none;margin-top:10px"></div>';
+      var form = body.querySelector('#wxSecForm');
+      var showForm = function (mode) { // v1.3.2: mode = false (heslo) | true (zmazanie) | 'name' (premenovanie)
+        form.style.display = 'block';
+        if (mode === 'name') { // v1.3.2: premenovanie firmy – zmení sa názov vo výbere firiem
+          form.innerHTML = '<div class="field" style="margin:2px 0"><label>Názov firmy (vo výbere firiem)</label><input id="wxSecNm" style="width:100%;max-width:280px;padding:7px 9px;font:inherit" maxlength="80"></div>'
+            + '<div id="wxSecErr" style="color:#b91c1c;font-size:12px;min-height:16px"></div>'
+            + '<button class="btn" id="wxSecSave" style="margin-top:2px">Uložiť názov</button>'
+            + ' <button class="btn sec" id="wxSecCancel" style="margin-left:6px">Zrušiť</button>';
+          var nmIn = form.querySelector('#wxSecNm');
+          nmIn.value = me.name;
+          nmIn.focus(); nmIn.select();
+          var err = function (t) { form.querySelector('#wxSecErr').textContent = t; };
+          form.querySelector('#wxSecCancel').onclick = function () { form.style.display = 'none'; form.innerHTML = ''; };
+          form.querySelector('#wxSecSave').onclick = function () {
+            var nm = String(nmIn.value || '').trim();
+            if (!nm) { err('Zadajte názov firmy.'); return; }
+            if (nm === me.name) { form.style.display = 'none'; form.innerHTML = ''; return; }
+            apiCompanies('wxcompanysave&id=' + encodeURIComponent(me.id) + '&name=' + encodeURIComponent(nm) + '&file=' + encodeURIComponent(me.file)).then(function (k) {
+              if (!k || !k.ok) { err((k && k.error) || 'Premenovanie sa nepodarilo.'); return; }
+              try { var s = ses(); s.name = nm; localStorage.setItem(LS_SES, JSON.stringify(s)); } catch (e) {}
+              alert('✓ Firma bola premenovaná na „' + nm + '“. Nový názov sa zobrazí vo výbere firiem.');
+              window.wxAfterSettings();
+            });
+          };
+          return;
+        }
+        var del = mode === true;
+        form.innerHTML = (locked ? '<div class="field" style="margin:2px 0"><label>Aktuálne heslo</label><input id="wxSecCur" type="password" autocomplete="off" style="width:100%;max-width:280px;padding:7px 9px;font:inherit"></div>' : '')
+          + (del ? '' : '<div class="field" style="margin:2px 0"><label>' + (locked ? 'Nové heslo' : 'Heslo') + ' (aspoň 3 znaky)</label><input id="wxSecNw" type="password" autocomplete="new-password" style="width:100%;max-width:280px;padding:7px 9px;font:inherit"></div>'
+          + '<div class="field" style="margin:2px 0"><label>Heslo znovu</label><input id="wxSecNw2" type="password" autocomplete="new-password" style="width:100%;max-width:280px;padding:7px 9px;font:inherit"></div>')
+          + '<div id="wxSecErr" style="color:#b91c1c;font-size:12px;min-height:16px"></div>'
+          + '<button class="btn" id="wxSecSave" style="margin-top:2px">' + (del ? '🗑 Zmazať heslo' : 'Uložiť heslo') + '</button>'
+          + ' <button class="btn sec" id="wxSecCancel" style="margin-left:6px">Zrušiť</button>';
+        var err = function (t) { form.querySelector('#wxSecErr').textContent = t; };
+        form.querySelector('#wxSecCancel').onclick = function () { form.style.display = 'none'; form.innerHTML = ''; };
+        form.querySelector('#wxSecSave').onclick = function () {
+          var cur = (form.querySelector('#wxSecCur') || {}).value || '';
+          var nw = (form.querySelector('#wxSecNw') || {}).value || '';
+          var nw2 = (form.querySelector('#wxSecNw2') || {}).value || '';
+          if (locked && !cur) { err('Zadajte aktuálne heslo.'); return; }
+          if (!del && nw !== nw2) { err('Nové heslá sa nezhodujú.'); return; }
+          if (!del && nw.length < 3) { err('Heslo musí mať aspoň 3 znaky.'); return; }
+          apiCompanies('wxsetpass&id=' + encodeURIComponent(me.id) + '&cur=' + encodeURIComponent(cur) + '&nw=' + encodeURIComponent(del ? '' : nw)).then(function (k) {
+            if (!k || !k.ok) { err((k && k.error) || 'Uloženie sa nepodarilo.'); return; }
+            alert(del ? '✓ Heslo bolo zmazané. Firma sa teraz otvára bez hesla.' : '✓ Heslo bolo uložené. Pri otvorení firmy sa bude vyžadovať.');
+            window.wxAfterSettings();
+          });
+        };
+      };
+      body.querySelector('#wxSecSet').onclick = function () { showForm(false); };
+      body.querySelector('#wxSecRename').onclick = function () { showForm('name'); }; // v1.3.2
+      var delBtn = body.querySelector('#wxSecDel');
+      if (delBtn) delBtn.onclick = function () { showForm(true); };
+    }).catch(function () {});
+  };
   // ---------- ŠTART: prihlasovacia obrazovka VŽDY (aj pri jedinej firme) ----------
   try { if (sessionStorage.getItem(SS_PICKED)) return; } catch (e) {}
   document.addEventListener('DOMContentLoaded', function () { openPicker(false); });
@@ -3782,6 +3898,7 @@ function renderDocs(section = 'pohyby') {
     </div>
     ${(type==='F'||type==='FI') ? `<div class="wxd-fak">
       <div class="field"><label>Dátum dodania (DUZP)</label><input type="date" id="docDeliv" value="${draftDeliv || todayISO()}"></div>
+      <div class="field"><label>Splatnosť (dní)</label><input type="number" id="docDueDays" min="0" step="1" style="width:80px" value="${(() => { const base = (editing && editing.date) || todayISO(); const due = draftDue || addDaysISO(base, 14); const n = Math.round((new Date(due + 'T12:00:00') - new Date(base + 'T12:00:00')) / 86400000); return (n >= 0 ? n : 14); })()}"></div> <!-- v1.3.3: splatnosť v dňoch, predvolené 14 -->
       <div class="field"><label>Splatná do</label><input type="date" id="docDue" value="${draftDue || addDaysISO(todayISO(), 14)}"></div>
       <div class="field"><label>Variabilný symbol</label><input id="docVs" size="12" value="${esc(draftVs)}" placeholder="automaticky číslo faktúry"></div>
       <div class="field" style="justify-content:flex-end"><label style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="fakPaid" ${draftPaid?'checked':''}> ✓ Zaplatená</label></div>
@@ -6658,6 +6775,12 @@ function renderSettings() {
     </div>
     <p class="muted">Tieto údaje sa automaticky zobrazia ako dodávateľ pri tlači dodacieho listu.</p>
   </div>
+  ${(typeof NAS_MODE !== 'undefined' && NAS_MODE) ? `
+  <div class="card">
+    <h2 style="margin-top:0">🔒 Heslo na firmu</h2>
+    <div id="wxSecBody">Načítavam…</div>
+    <p class="muted" style="margin:8px 0 0">Heslo sa vyžiada pri otvorení firmy vo výbere firiem. Chráni pred otvorením dát inou osobou na tomto počítači. Pozn.: dáta sú stále uložené ako súbor v priečinku aplikácie – heslo nie je šifrovanie dát.</p>
+  </div>` : ''}
   <div class="card">
     <h2 style="margin-top:0">🛠️ Sekcia Služby</h2>
     <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="dopravaOnChk" ${state.dopravaOn ? 'checked' : ''}> Zobraziť sekciu Služby v menu (evidencia služieb a výkaz služieb)</label>
@@ -9424,7 +9547,28 @@ function bindEvents() {
   const docDelivEl = $('#docDeliv'); // v1.23.000: polia faktúry – prežijú prekreslenie formulára (napr. + Pridať riadok)
   if (docDelivEl) docDelivEl.oninput = () => { draftDeliv = docDelivEl.value; };
   const docDueEl = $('#docDue');
-  if (docDueEl) docDueEl.oninput = () => { draftDue = docDueEl.value; };
+  const docDueDaysEl = $('#docDueDays'); // v1.3.3: splatnosť v dňoch – prepočíta dátum splatnosti, default 14
+  const dueDaysFromDates = () => { // v1.3.3: počet dní medzi dátumom vystavenia a splatnosťou
+    const base = (($('#docDate') || {}).value || todayISO());
+    if (!draftDue || !base) return null;
+    const n = Math.round((new Date(draftDue + 'T12:00:00') - new Date(base + 'T12:00:00')) / 86400000);
+    return (isNaN(n) || n < 0) ? null : n;
+  };
+  if (docDueDaysEl) docDueDaysEl.oninput = () => { // v1.3.3: zadaním dní sa prepočíta dátum splatnosti
+    const base = ($('#docDate') || {}).value || todayISO();
+    const n = parseInt(String(docDueDaysEl.value).trim(), 10);
+    if (isNaN(n) || n < 0) return; // prázdne/neplatné – nechá dátum splatnosti tak
+    draftDue = addDaysISO(base, n);
+    if (docDueEl) docDueEl.value = draftDue;
+  };
+  if (docDueEl) docDueEl.oninput = () => { draftDue = docDueEl.value; const n = dueDaysFromDates(); if (docDueDaysEl && n !== null) docDueDaysEl.value = n; }; // v1.3.3: ručná zmena dátumu prepočíta dni
+  const docDateEl2 = $('#docDate');
+  if (docDateEl2 && docDueDaysEl) docDateEl2.oninput = () => { // v1.3.3: zmena dátumu vystavenia → prepočet splatnosti z počtu dní
+    const n = parseInt(String(docDueDaysEl.value).trim(), 10);
+    if (isNaN(n) || n < 0) return;
+    draftDue = addDaysISO(docDateEl2.value || todayISO(), n);
+    if (docDueEl) docDueEl.value = draftDue;
+  };
   const docVsEl = $('#docVs');
   if (docVsEl) docVsEl.oninput = () => { draftVs = docVsEl.value; };
   const docFixEl = $('#docFixCost'); // v1.35.006: fixný náklad faktúry
@@ -9989,6 +10133,7 @@ function buildCalcMenu() {
     saveState();
   };
   if (coSave) coSave.onclick = () => { readCompanyFromForm(); render(); };
+  if (typeof window.wxAfterSettings === 'function') window.wxAfterSettings(); // v1.3.0 desktop: karta Heslo na firmu
   const dopravaOnChk = $('#dopravaOnChk'); // v1.30.000 / v1.35.002: zapnutie sekcie Služby
   if (dopravaOnChk) dopravaOnChk.onchange = () => {
     state.dopravaOn = dopravaOnChk.checked;
