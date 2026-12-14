@@ -30,17 +30,25 @@ st2.textContent = '@media print { #wxUpdateBar { display:none !important; } }';
 document.head.appendChild(st2);
 </script>
 <script>
-// ====== wexio-desktop v1.1.1beta: kontrola aktualizacii ======
-// Kazdych 24 h sa zpyta GitHub API na vydania repa wexio-desktop. Ak existuje NOVŠIA
-// STABILNA verzia (tag vY.Y.Y, nie pre-release/draft), hore sa zobrazi pruh s odkazom
-// na stiahnutie. Odskrtnutie sa zapamata az do dalsej novej verzie. Offline = ticho.
+// ====== wexio-desktop: kontrola aktualizácií (v1.3.4: stav verzie zobrazený aj hore na prihlasovacej obrazovke – výber firmy) ======
+// Každých 24 h sa spýta GitHub API na vydania repa wexio-desktop. Výsledok sa uloží do localStorage:
+// status 'update' (je novšia stabilná verzia), 'current' (aplikácia je aktuálna) alebo 'none' (overenie zlyhalo/offline).
+// Na prihlasovacej obrazovke (výber firmy) sa hore v karte VŽDY zobrazí pruh: či je verzia aplikácie aktuálna alebo treba aktualizovať.
+// Nad aplikáciou sa pri novej verzii zobrazí aj plávajúci pruh s odkazom na stiahnutie (odskrtnutie sa zapamätá).
 (function () {
-  var VER = '1.3.3'; // desktop verzia – pri kazdom vydani aktualizovat (rovnako ako package.json)
+  var VER = '1.3.4'; // desktop verzia – pri každom vydaní aktualizovať (rovnako ako package.json)
   var REPO = 'ubsolutio/wexio-desktop';
-  var LS_AT = 'wxUpdateCheckAt', LS_DISM = 'wxUpdateDismissed';
+  var LS_AT = 'wxUpdateCheckAt', LS_DISM = 'wxUpdateDismissed', LS_INFO = 'wxUpdateInfo';
+  window.wxVerStr = VER;
   function parseTag(t) { var m = /^v(\d+)\.(\d+)\.(\d+)$/.exec(String(t || '')); return m ? [+m[1], +m[2], +m[3]] : null; }
   function parseVer(v) { var m = /^(\d+)\.(\d+)\.(\d+)/.exec(v); return m ? [+m[1], +m[2], +m[3]] : [0, 0, 0]; }
   function isNewer(a, b) { for (var i = 0; i < 3; i++) { if (a[i] !== b[i]) return a[i] > b[i]; } return false; }
+  function readInfo() { try { return JSON.parse(localStorage.getItem(LS_INFO) || 'null'); } catch (e) { return null; } }
+  function saveInfo(o) { try { o.at = Date.now(); localStorage.setItem(LS_INFO, JSON.stringify(o)); } catch (e) {} }
+  function badgeRender() {
+    var el = document.getElementById('wxVerBadge');
+    if (el && window.wxUpdateBadge) { try { window.wxUpdateBadge(el); } catch (e) {} }
+  }
   function showBar(tag, url) {
     try { if (localStorage.getItem(LS_DISM) === tag) return; } catch (e) {}
     var bar = document.createElement('div');
@@ -63,29 +71,63 @@ document.head.appendChild(st2);
     bar.appendChild(txt); bar.appendChild(bGet); bar.appendChild(bNo);
     document.body.appendChild(bar);
   }
+  function applyResult(best) {
+    if (best && isNewer(parseTag(best.tag_name), parseVer(VER))) {
+      var url = best.html_url || ('https://github.com/' + REPO + '/releases/latest');
+      saveInfo({ status: 'update', tag: best.tag_name, url: url });
+      showBar(best.tag_name, url);
+    } else {
+      saveInfo({ status: 'current' });
+    }
+    badgeRender();
+  }
   function check() {
     try {
       var at = Number(localStorage.getItem(LS_AT) || 0);
-      if (Date.now() - at < 864e5) return;
+      if (Date.now() - at < 864e5) { badgeRender(); return; } // do 24 h od posledného overenia zobrazíme uložený stav
       localStorage.setItem(LS_AT, String(Date.now()));
     } catch (e) {}
     fetch('https://api.github.com/repos/' + REPO + '/releases?per_page=100', { headers: { Accept: 'application/vnd.github+json' } })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (list) {
-        if (!list || !list.forEach) return;
+        if (!list || !list.forEach) { // API zlyhalo (rate limit / offline) – ponechaj starý stav, ale označ, že overenie nezišlo
+          var info = readInfo();
+          if (info) saveInfo(Object.assign({}, info, { fail: true }));
+          else saveInfo({ status: 'none', fail: true });
+          badgeRender(); return;
+        }
         var best = null, bestV = null;
         list.forEach(function (rel) {
-          if (rel.draft || rel.prerelease) return; // len stabilne vydania, betu neponukame
+          if (rel.draft || rel.prerelease) return; // len stabilné vydania, betu neponúkame
           var v = parseTag(rel.tag_name);
           if (!v) return;
           if (!bestV || isNewer(v, bestV)) { bestV = v; best = rel; }
         });
-        if (best && isNewer(bestV, parseVer(VER))) {
-          showBar(best.tag_name, best.html_url || ('https://github.com/' + REPO + '/releases/latest'));
-        }
+        applyResult(best);
       })
-      .catch(function () {}); // offline / zablokovany pristup = nic sa nezobrazi
+      .catch(function () {
+        var info = readInfo();
+        if (info) saveInfo(Object.assign({}, info, { fail: true }));
+        else saveInfo({ status: 'none', fail: true });
+        badgeRender();
+      });
   }
+  // pruh so stavom verzie pre prihlasovaciu obrazovku (výber firmy)
+  window.wxUpdateBadge = function (el) {
+    if (!el) return;
+    var info = readInfo();
+    var base = 'Verzia aplikácie: <b>' + VER + '</b>';
+    if (info && info.status === 'update') {
+      el.style.cssText = 'margin:0 0 12px;padding:9px 12px;border-radius:9px;font-size:12.5px;background:#fff4e5;color:#9a3412;text-align:center';
+      el.innerHTML = base + ' – ⚠ je vonku novšia <b>' + String(info.tag || '') + '</b>, odporúčame <a href="' + String(info.url || ('https://github.com/' + REPO + '/releases/latest')) + '" target="_blank" style="color:#9a3412;text-decoration:underline">aktualizovať</a>';
+    } else if (info && info.status === 'current') {
+      el.style.cssText = 'margin:0 0 12px;padding:9px 12px;border-radius:9px;font-size:12.5px;background:#eaf7ee;color:#166534;text-align:center';
+      el.innerHTML = base + (info.fail ? ' – posledné overenie zlyhalo (ste online?)' : ' – ✓ <b>aktuálna</b>');
+    } else {
+      el.style.cssText = 'margin:0 0 12px;padding:9px 12px;border-radius:9px;font-size:12.5px;background:#f1f5f9;color:#475569;text-align:center';
+      el.innerHTML = base + ' – nepodarilo sa overiť dostupnosť novej verzie (ste online?)';
+    }
+  };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', check);
   else setTimeout(check, 1500);
 })();
@@ -268,6 +310,7 @@ document.head.appendChild(st2);
         + '</div>';
     }
     ov.innerHTML = '<div style="background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.35);max-width:380px;width:100%;padding:26px 26px 20px;text-align:center">'
+      + '<div id="wxVerBadge" style="margin:0 0 12px;padding:9px 12px;border-radius:9px;font-size:12.5px;background:#f1f5f9;color:#475569;text-align:center">Verzia aplikácie: <b>' + (window.wxVerStr || '…') + '</b></div>'
       + '<div style="width:64px;height:64px;margin:2px auto 6px">' + LOGO + '</div>'
       + '<h2 style="margin:0;font-size:32px;font-weight:800;letter-spacing:-1px;color:#1e3a5f">wexio</h2>'
       + '<p style="margin:2px 0 4px;font-size:12.5px;font-weight:600;color:#3b5bdb;letter-spacing:.5px">Stock smart. Sell more.</p>'
@@ -289,6 +332,7 @@ document.head.appendChild(st2);
       + (CAN_SKIP && !first && !companies.some(function (c) { return c.id === ses().cid && c.locked; }) ? '<a href="#" id="wxSkip" style="display:block;margin-top:12px;font-size:12px;color:#6b7280;text-decoration:none">Pokračovať s firmou ' + esc(ses().name || '…') + '</a>' : '')
       + '</div>';
     document.body.appendChild(ov);
+    if (window.wxUpdateBadge) { try { window.wxUpdateBadge(ov.querySelector('#wxVerBadge')); } catch (e) {} } // v1.3.4: stav verzie aplikácie hore na prihlasovacej obrazovke (aktuálna / treba aktualizovať)
     loadPickerLogos(companies, ov); // v1.3.1: dotiahni logá firiem
 
     Array.prototype.forEach.call(ov.querySelectorAll('.wxcPick'), function (b) {
@@ -567,19 +611,19 @@ document.head.appendChild(st2);
   #printArea .partyLabel { font-size:10px; text-transform:uppercase; letter-spacing:1px; color:#666; border-bottom:1px solid #999; margin-bottom:3px; padding-bottom:1px; }
   #printArea .sign div { height:70px; }
   @media print {
+    html, body { background: #fff !important; } /* pozadie aplikácie sa pri tlači nekreslí */
+    #printArea, #printArea * { box-shadow: none !important; } /* SKUTOČNÁ PRÍČINA šedého pásu pod pätou (v1.36.021c / desktop v1.3.4): box-shadow tabuliek v motíve A (rgba(25,35,60,.05), alfa ~0,051 v PDF) – .docWrap obaľuje celý dokument, jeho tieň sa pri tlači s „Background graphics“ rozplynul ako slabo šedý oblak cez CELÚ stranu aj okraj pod pätou; v tlači žiadne tiene */
     body > header, nav, main { display:none !important; }
     /* vyskakovacie okná (overlays) sa nikdy netlačia */
     body > div[id$="Overlay"], body > div[style*="position:fixed"][style*="inset:0"] { display:none !important; }
     #printArea { display:block !important; }
     /* päta výdajky (v1.14.001): vždy úplne dole, na každej vytlačenej strane */
     @page { size: A4; margin: 10mm; } /* v1.35.019: zámok geometrie pre výpočet strán (obsah 190x277mm = 718x1047 px) */
-    /* v1.35.022: päta dokladov je v tfoot.docFoot (opakovanie dole na každej strane); absolútne .docFooter z v1.35.021 nefungovalo pri viacstranových dokladoch – odstránené */
-    /* v1.35.015: päta výkazu služieb = opakujúci sa tfoot tabuľky – kreslí sa v layoute na KAŽDEJ strane, v každom tlačovom pipeline (aj Microsoft Print to PDF, aj fyzická tlačiareň) */
-    #printArea tfoot.docFoot td { border: 0 !important; text-align: center; font-size: 10px; color: #777; padding: 4px 0 0 0; }
-    #printArea tfoot.docFoot td .wxFootInner { border-top: 1px solid #d7dce1; padding-top: 5px; }
+    /* v1.35.024 (desktop v1.3.4): päta dokladov (výdajka/príjemka/CP/faktúra) NIE je v opakujúcom sa tfoot.docFoot, ale obyčajný blok .docFooter na konci obsahu → v tlači LEN RAZ, na konci poslednej strany; výplň .wxSpacer ju pritlačí čo najnižšie; BEZ čiary nad pätou; výkaz služieb a ostatné výkazy pätu nemajú vôbec */
+    #printArea .docFooter { border: 0 !important; text-align: center; font-size: 10px; color: #777; padding: 4px 0 0 0; break-inside: avoid; page-break-inside: avoid; }
+    #printArea .docFooter .wxFootInner { border-top: 0; padding-top: 0; }
     /* v1.35.020: výplňový riadok na odsunutie päty – absolútne bez borderov a pozadia, aby pri zlome strany nevznikla čierna čiara */
-    #printArea td.wxSpacer, #printArea tr td.wxSpacer { border: 0 !important; background: transparent !important; box-shadow: none !important; }
-    #printArea tfoot.docFoot, #printArea tfoot.docFoot tr, #printArea tfoot.docFoot td { border: 0 !important; background: transparent !important; break-inside: avoid; page-break-inside: avoid; }
+    #printArea .wxSpacer, #printArea td.wxSpacer, #printArea tr td.wxSpacer { border: 0 !important; background: transparent !important; box-shadow: none !important; }
   }
   /* ====== Témy vzhľadu: A = Clean Light, B = Dark Pro (pôvodná = bez atribútu) ====== */
   /* --- Variant A · Clean Light --- */
@@ -2537,7 +2581,7 @@ var qrcode = function() {
 // ====== Dátový model ======
 // state = { dph: 23, items: [{id, name, unit, salePrice}], docs: [{id, type:'P'|'V', date, partner, ref, lines:[{itemId, qty, price}]}] }
 // Sklad: qty a vážená priemerná nákupná cena sa počíta z dokladov (príjemky pridávajú, výdajky odoberajú).
-const APP_VERSION = 'v1.35.023'; // v1.35.023: doklady – presná simulácia stránkovania po riadkoch (v022 počítala obsah ako jeden blok arealita bola o ~200 px dlhšia kvôli zlomom riadkov); ak sa päta po obsahu na poslednú stranu nezmestí, čistá strana sa vyplní a päta skončí DOLE (nie v strede) // v1.35.022: vydajka/prijemka/CP/faktura – pata v tlaci dole na KAZDEJ strane: obsah v tabulke .docWrap, pata v tfoot.docFoot (rovnaky mechanizmus ako vykaz); na poslednej strane ju dole pritlaci merana vypln. Stare absolutne .docFooter (v021) nefungovalo pri viacstranovych dokladoch // v1.35.021: výkaz – päta na poslednej strane nižšie (rezerva 20 px namiesto 40); výdajka/príjemka/CP/faktúra – päta v tlači pripnutá na spodok listu (absolútne v .doc s min-height 277 mm) // v1.35.020: výkaz služieb – odsunutie päty bez artefaktov: väčšia bezpečnostná rezerva (40 px), malá výplň sa nevkladá, výplňový riadok bez borderov a pozadia (zmizne čierna čiara pod pätou a prázdna tretia strana) // v1.35.019: výkaz služieb – appka si pred tlačou vypočíta chýbajúce miesto na strane a odsunie pätu na spodok listu; PDF tlačidlo odstránené // v1.35.018: výkaz služieb – nové tlačidlo „Uložiť PDF“: päta zaručene úplne dole na každej strane; podpisu vrátený pôvodný priestor // v1.35.017: výkaz služieb – poznámka a podpis presunuté do tabuľky, tfoot päta tak je na poslednej strane POD podpisom // v1.35.016: HOTFIX – nedefinovaná foot_html v tfoot páte spadla tlač výkazu; obsah päty inline // v1.35.015: výkaz služieb – päta na KAŽDEJ strane cez opakujúci sa tfoot (fixed päta sa v novom Chromium už neopakuje) // v1.35.012: Služby – vymazanie označených; v1.35.011: qty na 4 des. miesta
+const APP_VERSION = 'v1.35.024c'; // v1.35.024 (desktop v1.3.4): PÄTY DOKLADOV – päta výdajky/príjemky/CP/faktúry v tlači aj PDF LEN raz, na konci POSLEDNEJ strany, čo najnižšie, bez čiary nad pätou; výkaz služieb a ostatné výkazy úplne bez päty; PDF päta bez linky; prihlasovacia obrazovka – pruh so stavom verzie aplikácie (aktuálna/novšia k stiahnutiu) // v1.35.023: doklady – presná simulácia stránkovania po riadkoch (v022 počítala obsah ako jeden blok arealita bola o ~200 px dlhšia kvôli zlomom riadkov); ak sa päta po obsahu na poslednú stranu nezmestí, čistá strana sa vyplní a päta skončí DOLE (nie v strede) // v1.35.022: vydajka/prijemka/CP/faktura – pata v tlaci dole na KAZDEJ strane: obsah v tabulke .docWrap, pata v tfoot.docFoot (rovnaky mechanizmus ako vykaz); na poslednej strane ju dole pritlaci merana vypln. Stare absolutne .docFooter (v021) nefungovalo pri viacstranovych dokladoch // v1.35.021: výkaz – päta na poslednej strane nižšie (rezerva 20 px namiesto 40); výdajka/príjemka/CP/faktúra – päta v tlači pripnutá na spodok listu (absolútne v .doc s min-height 277 mm) // v1.35.020: výkaz služieb – odsunutie päty bez artefaktov: väčšia bezpečnostná rezerva (40 px), malá výplň sa nevkladá, výplňový riadok bez borderov a pozadia (zmizne čierna čiara pod pätou a prázdna tretia strana) // v1.35.019: výkaz služieb – appka si pred tlačou vypočíta chýbajúce miesto na strane a odsunie pätu na spodok listu; PDF tlačidlo odstránené // v1.35.018: výkaz služieb – nové tlačidlo „Uložiť PDF“: päta zaručene úplne dole na každej strane; podpisu vrátený pôvodný priestor // v1.35.017: výkaz služieb – poznámka a podpis presunuté do tabuľky, tfoot päta tak je na poslednej strane POD podpisom // v1.35.016: HOTFIX – nedefinovaná foot_html v tfoot páte spadla tlač výkazu; obsah päty inline // v1.35.015: výkaz služieb – päta na KAŽDEJ strane cez opakujúci sa tfoot (fixed päta sa v novom Chromium už neopakuje) // v1.35.012: Služby – vymazanie označených; v1.35.011: qty na 4 des. miesta
 try { var _avEl = document.getElementById('appVersion'); if (_avEl) _avEl.textContent = APP_VERSION; } catch (e) {} // v1.35.009: verzia v hlavičke sa vždy zobrazí podľa APP_VERSION // v1 = rok 2026; druhý pár = funkčné zmeny; tretí = opravy chýb // v1 = rok 2026; druhý pár = funkčné zmeny; tretí = opravy chýb
 let state = { dph: 23, dphRates: [0,5,10,19,20,23], items: [], docs: [], partners: [], company: {}, companyLogo: '', trash: {items: [], docs: [], partners: []}, alertMargin: 20, closedYears: [], dopravaOn: false, transport: [], sluzbaTypy: [] }; // v1.35.002: typy služieb
 // zoznam sadzieb DPH (ide pridať/odobrať v Nastaveniach – ak sa sadzba v minulosti/zákone zmení)
@@ -6670,7 +6714,6 @@ function printTransportReport(from, to, partner, typ) { // v1.35.002: výkaz slu
       <tr><td colspan="${vatOn() ? 10 : 8}" style="border:0;padding:6px 0 0 0"><p class="muted" style="font-size:10px;margin:0">Sumy sú bez DPH a s DPH podľa príslušných sadzieb služieb. Suma = množstvo × cena za merací jednotku.</p></td></tr>
       <tr><td colspan="${vatOn() ? 10 : 8}" style="border:0"><div class="sign"><div><b>Podpis a razítko:</b></div><div><b>Dátum:</b></div></div></td></tr>
       </tbody>
-      ${(docFooterOn() && list.length) ? `<tfoot class="docFoot"><tr><td colspan="${vatOn() ? 10 : 8}"><div class="wxFootInner">${WEXIO_LOGO_SVG(13)} &nbsp;Vytvorené programom <b>wexio</b> – Skladová evidencia&nbsp;·&nbsp;www.wexio.sk</div></td></tr></tfoot>` : ''}
     </table>
   </div>`;
   const pa = $('#printArea');
@@ -6679,33 +6722,7 @@ function printTransportReport(from, to, partner, typ) { // v1.35.002: výkaz slu
     im.onload = () => res(); im.onerror = () => res();
   }));
   Promise.all(waits).then(() => {
-    // v1.35.019: výpočet chýbajúceho miesta na poslednej strane + odsunutie päty na spodok listu
-    try {
-      const doc = pa.querySelector('.doc');
-      const tbl = pa.querySelector('table');
-      const prevCss = pa.getAttribute('style') || '';
-      pa.style.cssText = 'display:block !important; position:absolute; left:-9999px; top:0; width:718px;';
-      const docR = doc.getBoundingClientRect();
-      const tblR = tbl.getBoundingClientRect();
-      const preTable = tblR.top - docR.top; // hlavička + nadpis + meta + margin tabuľky (1. strana)
-      const theadH = pa.querySelector('thead').getBoundingClientRect().height || 20;
-      const footTr = pa.querySelector('tfoot.docFoot tr');
-      const footH = footTr ? footTr.getBoundingClientRect().height : 26;
-      const rows = Array.from(pa.querySelectorAll('tbody tr')).map(r => r.getBoundingClientRect().height);
-      const PAGE_H = 1047, SAFETY = 8; // 277mm obsahovej výšky A4 pri @page margin 10mm (96 dpi)
-      let cap = PAGE_H - preTable - theadH - footH - SAFETY;
-      let y = 0;
-      rows.forEach(h => { if (y + h > cap + 0.5) { cap = PAGE_H - theadH - footH - SAFETY; y = 0; } y += h; });
-      let spacer = Math.max(0, Math.round(cap - y - 20)); // v1.35.021: rezerva 20 px (v020 bolo 40 – päta bola príliš vysoko; v019 bolo 8 a pretečievalo) – päta tesne pri spodku, bez pretečenia
-      if (spacer < 60) spacer = 0; // v1.35.020: malá výplň nedáva zmysel – päta bude tak takmer dole
-      if (spacer > PAGE_H - theadH - footH) spacer = 0; // poistka
-      pa.setAttribute('style', prevCss);
-      if (spacer > 0) {
-        const tr = document.createElement('tr');
-        tr.innerHTML = '<td colspan="' + (vatOn() ? 10 : 8) + '" class="wxSpacer" style="border:0 !important;background:transparent !important;padding:0;margin:0;font-size:1px;line-height:1px;height:' + spacer + 'px"></td>';
-        pa.querySelector('tbody').appendChild(tr);
-      }
-    } catch(e) { /* pri chybe tlač bez odsunutia */ }
+    // v1.35.024 (desktop v1.3.4): výkaz služieb (a ostatné výkazy) je úplne BEZ päty – stránkovanie necháme na prehliadač
     window.print(); pa.innerHTML = '';
   });
 }
@@ -7193,7 +7210,8 @@ function docHtml(d) {
         <div><b>${d.type==='P' ? 'Dodávateľ' : 'Odberateľ'}</b><br>podpis a razítko:</div>
       </div>` : ''}
       <div class="meta" style="margin-top:10px;font-size:11px;color:#555">Vystavil: ${esc(state.company.contact||'')} &nbsp;·&nbsp; Dátum vystavenia: ${dateSk(todayISO())}</div>
-      </td></tr></tbody>${((d.type === 'V' || d.type === 'P' || d.type === 'C' || d.type === 'F') && docFooterOn()) ? `<tfoot class="docFoot"><tr><td><div class="wxFootInner">${WEXIO_LOGO_SVG(13)} &nbsp;Vytvorené programom <b>wexio</b> – Skladová evidencia&nbsp;·&nbsp;www.wexio.sk</div></td></tr></tfoot>` : ''}</table>
+      ${((d.type === 'V' || d.type === 'P' || d.type === 'C' || d.type === 'F') && docFooterOn()) ? `<div class="docFooter"><div class="wxFootInner">${WEXIO_LOGO_SVG(13)} &nbsp;Vytvorené programom <b>wexio</b> – Skladová evidencia&nbsp;·&nbsp;www.wexio.sk</div></div>` : ''}
+      </td></tr></tbody></table>
     </div>`;
   return html;
 }
@@ -7208,38 +7226,41 @@ function printDoc(docId) { // v1.28.003: počká na načítanie loga – inak pr
     im.onload = () => res(); im.onerror = () => res();
   }));
   Promise.all(waits).then(() => {
-    // v1.35.023: päta je v tfoot → v tlači sa opakuje dole na KAŽDEJ strane; výplň (simulácia po riadkoch) ju na poslednej strane pritlačí k spodku listu
+    // v1.35.024 (desktop v1.3.4): päta dokladu je blok .docFooter na konci obsahu (nie tfoot) → v tlači LEN RAZ, na konci poslednej strany;
+    // simulácia stránkovania po riadkoch vypočíta voľné miesto na poslednej strane a výplňou .wxSpacer pritlačí pätu čo najnižšie
     try {
       const wrap = pa.querySelector('table.docWrap');
       const bodyTr = wrap ? wrap.querySelector('tbody > tr') : null;
-      const footTr = pa.querySelector('tfoot.docFoot tr');
-      if (wrap && bodyTr && footTr) {
+      const footEl = pa.querySelector('.docFooter');
+      if (wrap && bodyTr) {
         const prevCss = pa.getAttribute('style') || '';
         pa.style.cssText = 'display:block !important; position:absolute; left:-9999px; top:0; width:718px;';
-        const footH = footTr.getBoundingClientRect().height || 26; // opakovaná päta
         const td = bodyTr.children[0];
+        const footH = footEl ? footEl.getBoundingClientRect().height : 0;
         const PAGE_H = 1047;                 // 277 mm obsah A4 pri @page margin 10 mm (96 dpi)
         const cap = PAGE_H - footH;          // obsahová kapacita strany (päta dole)
-        // v1.35.023: simulácia stránkovania PO RIADKOCH – tabuľkové riadky sa lámu medzi riadkami,
-        // ostatné bloky ako celok (vrátane marginov). V022 meranie celého obsahu ako jedného bloku
-        // nerátalo s plytvaním priestoru pri zlomoch strán (až ~30 px/strana) a výplň bola zlá.
+        // simulácia stránkovania PO RIADKOCH – tabuľkové riadky sa lámu medzi riadkami, ostatné bloky ako celok (vrátane marginov); päta sa meria zvlášť
         const blocks = [];
         for (const k of td.children) {
+          if (k === footEl) continue; // päta nie je súčasťou obsahu
           if (k.tagName === 'TABLE') { for (const r of k.rows) blocks.push(r.getBoundingClientRect().height); }
           else { const cs = getComputedStyle(k); blocks.push(k.getBoundingClientRect().height + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0)); }
         }
         let y = 0;
         for (const h of blocks) { if (y > 0 && y + h > cap) y = 0; y += h; } // obsah na poslednej strane
         pa.setAttribute('style', prevCss);
-        const free = PAGE_H - y;            // miesto po obsahu na poslednej strane
-        let spacer;
-        if (free < footH + 12) spacer = PAGE_H - footH - 20; // päta by sa po obsahu NEZMESTILA → ušla by sama na novú stranu: vyplníme ju, aby bola DOLE
-        else { spacer = Math.round(free - footH - 20); if (spacer < 60) spacer = 0; } // päta ~20 px nad spodkom
-        if (spacer > PAGE_H - footH) spacer = 0;          // poistka
-        if (spacer > 0) {
-          const tr = document.createElement('tr');
-          tr.innerHTML = '<td class="wxSpacer" style="border:0 !important;background:transparent !important;padding:0;margin:0;font-size:1px;line-height:1px;height:' + spacer + 'px"></td>';
-          wrap.querySelector('tbody').appendChild(tr);
+        if (footEl) { // bez päty netreba nič odsúvať
+          const free = PAGE_H - y;          // miesto po obsahu na poslednej strane
+          let spacer;
+          if (free < footH + 12) spacer = PAGE_H - footH - 20; // päta by sa po obsahu NEZMESTILA → ušla by sama na novú stranu: vyplníme ju, aby bola DOLE
+          else { spacer = Math.round(free - footH - 20); if (spacer < 60) spacer = 0; } // päta ~20 px nad spodkom
+          if (spacer > PAGE_H - footH) spacer = 0;          // poistka
+          if (spacer > 0) {
+            const sp = document.createElement('div');
+            sp.className = 'wxSpacer';
+            sp.setAttribute('style', 'border:0 !important;background:transparent !important;padding:0;margin:0;font-size:1px;line-height:1px;height:' + spacer + 'px');
+            footEl.parentNode.insertBefore(sp, footEl); // výplň tesne nad pätu
+          }
         }
       }
     } catch (e) { /* pri chybe tlač bez odsunutia */ }
@@ -7334,18 +7355,16 @@ class MiniPdf {
     return bytes;
   }
 }
-// päta wexio v PDF (v1.14.001): úplne dole na KAŽDEJ strane, s malým logom z farebných štvorčekov
+// v1.35.024 (desktop v1.3.4): päta wexio v PDF – LEN na POSLEDNEJ strane, s malým logom z farebných štvorčekov, BEZ linky
 function pdfWexioFooter(p, ML, MR) {
   const S = 11/48, X0 = ML, TOP = 34;
   const rects = [[4,26,10,10,'1e3a5f'],[19,16,10,10,'3b5bdb'],[34,26,10,10,'1e3a5f'],[4,14,10,8,'3b5bdb'],[19,28,10,8,'f59e0b'],[34,14,10,8,'3b5bdb']];
   const rgb = h => [parseInt(h.slice(0,2),16)/255, parseInt(h.slice(2,4),16)/255, parseInt(h.slice(4,6),16)/255].map(v => v.toFixed(3)).join(' ');
   const last = p.page;
-  p.pages.forEach(pg => {
-    p.page = pg;
-    p.line(ML, 38, MR, 38, 0.75, 0.75);
-    rects.forEach(r => { const [x, y, w, h, col] = r; pg.ops.push(rgb(col) + ' rg ' + (X0 + x*S).toFixed(2) + ' ' + (TOP - (48 - y)*S).toFixed(2) + ' ' + (w*S).toFixed(2) + ' ' + (h*S).toFixed(2) + ' re f 0 0 0 rg'); });
-    p.text((ML + MR)/2, 30, 'Vytvorené programom wexio - Skladová evidencia   ·   www.wexio.sk', {size: 10, gray: 0.45, align: 'center'});
-  });
+  const pg = p.pages[p.pages.length - 1]; // len posledná strana – päta sa v PDF neopakuje
+  p.page = pg;
+  rects.forEach(r => { const [x, y, w, h, col] = r; pg.ops.push(rgb(col) + ' rg ' + (X0 + x*S).toFixed(2) + ' ' + (TOP - (48 - y)*S).toFixed(2) + ' ' + (w*S).toFixed(2) + ' ' + (h*S).toFixed(2) + ' re f 0 0 0 rg'); });
+  p.text((ML + MR)/2, 30, 'Vytvorené programom wexio - Skladová evidencia   ·   www.wexio.sk', {size: 10, gray: 0.45, align: 'center'});
   p.page = last;
 }
 // stiahnutie dokladu ako hotového PDF – priamy download, grafika 1:1 podľa tlačovej šablóny
@@ -7568,7 +7587,7 @@ async function downloadDocPdf(docId) {
   } else y -= 10;
   // pätička (meta)
   p.text(ML, y - 12, 'Vystavil: ' + (state.company.contact || '') + '   ·   Dátum vystavenia: ' + dateSk(todayISO()), {size: 11*PX, gray: 0.33});
-  if ((d.type === 'V' || d.type === 'P' || d.type === 'C' || d.type === 'F') && docFooterOn()) pdfWexioFooter(p, ML, MR); // päta výdajky/príjemky/CP/faktúry (v1.14.002): dole na každej strane, s logom
+  if ((d.type === 'V' || d.type === 'P' || d.type === 'C' || d.type === 'F') && docFooterOn()) pdfWexioFooter(p, ML, MR); // v1.35.024 (desktop v1.3.4): päta výdajky/príjemky/CP/faktúry – LEN na poslednej strane, s logom, bez linky
   const fname = (title + ' ' + (d.ref || '').trim()).replace(/[\\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').trim() + '.pdf';
   const blob = new Blob([p.build()], {type: 'application/pdf'});
   const url = URL.createObjectURL(blob);
