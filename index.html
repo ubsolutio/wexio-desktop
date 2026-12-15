@@ -36,7 +36,7 @@ document.head.appendChild(st2);
 // Na prihlasovacej obrazovke (výber firmy) sa hore v karte VŽDY zobrazí pruh: či je verzia aplikácie aktuálna alebo treba aktualizovať.
 // Nad aplikáciou sa pri novej verzii zobrazí aj plávajúci pruh s odkazom na stiahnutie (odskrtnutie sa zapamätá).
 (function () {
-  var VER = '1.3.7'; // desktop verzia – pri každom vydaní aktualizovať (rovnako ako package.json)
+  var VER = '1.3.8'; // desktop verzia – pri každom vydaní aktualizovať (rovnako ako package.json)
   var REPO = 'ubsolutio/wexio-desktop';
   var LS_AT = 'wxUpdateCheckAt', LS_DISM = 'wxUpdateDismissed', LS_INFO = 'wxUpdateInfo';
   window.wxVerStr = VER;
@@ -521,6 +521,7 @@ document.head.appendChild(st2);
   td:first-child, th:first-child { text-align:left; }
   .row { display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; margin-bottom:6px; }
   .field { display:flex; flex-direction:column; gap:1px; }
+  .wxPill { border-radius:999px !important; padding:7px 22px !important; font-weight:700 !important; font-size:12.5px !important } /* v1.36.038: oválne tlačidlá v Importoch a Exporte */
   .field label { font-size:10.5px; color:#6b7280; }
   input, select { padding:2px 5px; border:1px solid #cbd2da; border-radius:3px; font:inherit; font-size:12px; background:#fff; }
   button.btn { padding:3px 10px; border:1px solid #1e3a5f; background:#1e3a5f; color:#fff; border-radius:3px; cursor:pointer; font:inherit; font-size:12px; }
@@ -529,6 +530,8 @@ document.head.appendChild(st2);
   .card { background:#fff; border:1px solid #d7dce1; border-radius:5px; padding:6px 8px; margin-bottom:8px; }
   .card h2 { margin:0 0 4px; font-size:13px; }
   .line { display:flex; gap:4px; align-items:center; margin-bottom:2px; flex-wrap:nowrap; overflow-x:auto; }
+  label.btn { padding:3px 10px; border:1px solid #1e3a5f; background:#1e3a5f; color:#fff; border-radius:3px; cursor:pointer; font:inherit; font-size:12px; display:inline-block; box-sizing:border-box; text-align:center; user-select:none; } /* v1.36.039: label.btn vyzerá rovnako ako button.btn (importné pill tlačidlá) */
+  label.btn.sec { background:#fff; color:#1e3a5f; }
   /* ====== v1.35.000: nové okno Príjem/Výdaj tovaru – plná plocha s tmavým panelom ====== */
   #docFormOverlay.wxd-ov { position:fixed; inset:0; background:#fff; z-index:999; display:grid;
     grid-template-columns:minmax(0,1fr) 380px; grid-template-rows:56px minmax(0,1fr) 52px;
@@ -641,6 +644,9 @@ document.head.appendChild(st2);
   html[data-theme="A"] table { box-shadow:0 2px 10px rgba(25,35,60,.05); }
   html[data-theme="A"] th { background:#f6f8fd; color:#8a93aa; border-color:#eef1f6; }
   html[data-theme="A"] td { border-color:#f0f3f8; }
+  html[data-theme="A"] label.btn { background:#3b5bdb; border-color:#3b5bdb; border-radius:8px; box-shadow:0 3px 10px rgba(59,91,219,.2); }
+  html[data-theme="A"] label.btn:hover { background:#3151c9; }
+  html[data-theme="A"] label.btn.sec { background:#eef1fb; color:#3b5bdb; border-color:transparent; box-shadow:none; }
   html[data-theme="A"] tr:hover td { background:#f8faff; }
   html[data-theme="A"] .card { background:#fff; border:1px solid #e6eaf2; border-radius:12px; box-shadow:0 2px 10px rgba(25,35,60,.05); }
   html[data-theme="A"] .kpi .box { background:#fff; border:1px solid #e6eaf2; border-radius:10px; box-shadow:0 2px 8px rgba(25,35,60,.05); }
@@ -680,6 +686,9 @@ document.head.appendChild(st2);
   html[data-theme="B"] .muted { color:#8a8a8e; }
   html[data-theme="B"] .field label { color:#9a9a9e; }
   html[data-theme="B"] .ok { color:#8cad49; }
+  html[data-theme="B"] label.btn { background:#416ed3; border-color:#416ed3; color:#fff; }
+  html[data-theme="B"] label.btn:hover { background:#355cb8; }
+  html[data-theme="B"] label.btn.sec { background:#27272b; color:#8bcaf7; border-color:#39393b; }
   html[data-theme="B"] .bad, html[data-theme="B"] .err { color:#dd6022; }
   /* biele/tmavé inline panely -> tmavá paleta (divy, riadky tabuliek, štítky, tlačidlá) */
   html[data-theme="B"] div[style*="background:#fff"], html[data-theme="B"] tr[style*="background:#fff"] { background:#27272b !important; color:#dadadb; }
@@ -727,7 +736,7 @@ document.head.appendChild(st2);
     table { display:block; overflow-x:auto; -webkit-overflow-scrolling:touch; }
     th, td { padding:3px 6px; }
     .kpi .box { min-width:104px; flex:1; }
-    button.btn { padding:7px 12px; font-size:13px; }
+    button.btn, label.btn { padding:7px 12px; font-size:13px; }
     table button.btn { padding:3px 7px; font-size:11.5px; }
     input, select { font-size:16px; padding:5px 7px; border-radius:5px; } /* 16px = iOS nepribližuje pri kliknutí */
     table input, table select, .line input, .line select { font-size:13px; padding:2px 5px; }
@@ -2581,7 +2590,7 @@ var qrcode = function() {
 // ====== Dátový model ======
 // state = { dph: 23, items: [{id, name, unit, salePrice}], docs: [{id, type:'P'|'V', date, partner, ref, lines:[{itemId, qty, price}]}] }
 // Sklad: qty a vážená priemerná nákupná cena sa počíta z dokladov (príjemky pridávajú, výdajky odoberajú).
-const APP_VERSION = 'v1.35.029'; // v1.35.029 (desktop v1.3.7): Import/Export faktúr (JSON) – 🧾 Faktúry (JSON) v Importoch aj Exporte (vystavené F + prijaté FI, párovanie kariet podľa názvu, dedupe, auto-založenie chýbajúcich kariet), prenesené z webu v1.36.029; BUGFIX z webu v1.36.030 – úprava PRIJATEJ faktúry vo Fakturácii otvorí formulár (doteraz sa pre type F prepínalo do Pohybov, pre FI nie) //  v1.35.028 (desktop): Súhrn DPH – vstupná DPH (prijaté FI), výstupná DPH (vystavené F), rozdiel; desktop v1.3.6 //  v1.35.027 (desktop): Štatistiky prenesené z webu v1.36.024–027 – graf fakturácie (prijaté/vystavené/hrubý zisk z FIFO+fixCost), zložený graf tržieb služieb podľa typu, marža %, súhrn DPH po mesiacoch, tržby vs. minulý rok -> 3-ročné porovnanie, partneri vedľa seba //  v1.35.025 (desktop v1.3.4): názov súboru pri uložení z tlače = typ dokladu + číslo (printWithTitle/document.title), aj výkazy //  v1.35.024 (desktop v1.3.4): PÄTY DOKLADOV – päta výdajky/príjemky/CP/faktúry v tlači aj PDF LEN raz, na konci POSLEDNEJ strany, čo najnižšie, bez čiary nad pätou; výkaz služieb a ostatné výkazy úplne bez päty; PDF päta bez linky; prihlasovacia obrazovka – pruh so stavom verzie aplikácie (aktuálna/novšia k stiahnutiu) // v1.35.023: doklady – presná simulácia stránkovania po riadkoch (v022 počítala obsah ako jeden blok arealita bola o ~200 px dlhšia kvôli zlomom riadkov); ak sa päta po obsahu na poslednú stranu nezmestí, čistá strana sa vyplní a päta skončí DOLE (nie v strede) // v1.35.022: vydajka/prijemka/CP/faktura – pata v tlaci dole na KAZDEJ strane: obsah v tabulke .docWrap, pata v tfoot.docFoot (rovnaky mechanizmus ako vykaz); na poslednej strane ju dole pritlaci merana vypln. Stare absolutne .docFooter (v021) nefungovalo pri viacstranovych dokladoch // v1.35.021: výkaz – päta na poslednej strane nižšie (rezerva 20 px namiesto 40); výdajka/príjemka/CP/faktúra – päta v tlači pripnutá na spodok listu (absolútne v .doc s min-height 277 mm) // v1.35.020: výkaz služieb – odsunutie päty bez artefaktov: väčšia bezpečnostná rezerva (40 px), malá výplň sa nevkladá, výplňový riadok bez borderov a pozadia (zmizne čierna čiara pod pätou a prázdna tretia strana) // v1.35.019: výkaz služieb – appka si pred tlačou vypočíta chýbajúce miesto na strane a odsunie pätu na spodok listu; PDF tlačidlo odstránené // v1.35.018: výkaz služieb – nové tlačidlo „Uložiť PDF“: päta zaručene úplne dole na každej strane; podpisu vrátený pôvodný priestor // v1.35.017: výkaz služieb – poznámka a podpis presunuté do tabuľky, tfoot päta tak je na poslednej strane POD podpisom // v1.35.016: HOTFIX – nedefinovaná foot_html v tfoot páte spadla tlač výkazu; obsah päty inline // v1.35.015: výkaz služieb – päta na KAŽDEJ strane cez opakujúci sa tfoot (fixed päta sa v novom Chromium už neopakuje) // v1.35.012: Služby – vymazanie označených; v1.35.011: qty na 4 des. miesta
+const APP_VERSION = 'v1.36.041'; // v1.36.041 (desktop v1.3.8): prenesené všetky zmeny webu v1.36.031–v1.36.041 do desktop verzie: ID skladových kariet (4-písmenové kódy, zoraditeľný stĺpec, ID v tlači aj PDF ako vlastný stĺpec, prepínač v Nastaveniach tlače), Predvolený sklad na zobrazenie po prihlásení, pole Zapísaná v ORSR, vystavovateľ dokladu, typ úhrady + QR kód na faktúre, poznámka Vyfaktúrované faktúrou č., Importy a Export ako tri bubliny, importné pill tlačidlá ako modré exportné, karta API kľúče na spodku nastavení, sekcia Služby v Nastaveniach úplne bez emoji // v1.35.029 (desktop v1.3.7): v1.35.029 (desktop v1.3.7): Import/Export faktúr (JSON) – 🧾 Faktúry (JSON) v Importoch aj Exporte (vystavené F + prijaté FI, párovanie kariet podľa názvu, dedupe, auto-založenie chýbajúcich kariet), prenesené z webu v1.36.029; BUGFIX z webu v1.36.030 – úprava PRIJATEJ faktúry vo Fakturácii otvorí formulár (doteraz sa pre type F prepínalo do Pohybov, pre FI nie) //  v1.35.028 (desktop): Súhrn DPH – vstupná DPH (prijaté FI), výstupná DPH (vystavené F), rozdiel; desktop v1.3.6 //  v1.35.027 (desktop): Štatistiky prenesené z webu v1.36.024–027 – graf fakturácie (prijaté/vystavené/hrubý zisk z FIFO+fixCost), zložený graf tržieb služieb podľa typu, marža %, súhrn DPH po mesiacoch, tržby vs. minulý rok -> 3-ročné porovnanie, partneri vedľa seba //  v1.35.025 (desktop v1.3.4): názov súboru pri uložení z tlače = typ dokladu + číslo (printWithTitle/document.title), aj výkazy //  v1.35.024 (desktop v1.3.4): PÄTY DOKLADOV – päta výdajky/príjemky/CP/faktúry v tlači aj PDF LEN raz, na konci POSLEDNEJ strany, čo najnižšie, bez čiary nad pätou; výkaz služieb a ostatné výkazy úplne bez päty; PDF päta bez linky; prihlasovacia obrazovka – pruh so stavom verzie aplikácie (aktuálna/novšia k stiahnutiu) // v1.35.023: doklady – presná simulácia stránkovania po riadkoch (v022 počítala obsah ako jeden blok arealita bola o ~200 px dlhšia kvôli zlomom riadkov); ak sa päta po obsahu na poslednú stranu nezmestí, čistá strana sa vyplní a päta skončí DOLE (nie v strede) // v1.35.022: vydajka/prijemka/CP/faktura – pata v tlaci dole na KAZDEJ strane: obsah v tabulke .docWrap, pata v tfoot.docFoot (rovnaky mechanizmus ako vykaz); na poslednej strane ju dole pritlaci merana vypln. Stare absolutne .docFooter (v021) nefungovalo pri viacstranovych dokladoch // v1.35.021: výkaz – päta na poslednej strane nižšie (rezerva 20 px namiesto 40); výdajka/príjemka/CP/faktúra – päta v tlači pripnutá na spodok listu (absolútne v .doc s min-height 277 mm) // v1.35.020: výkaz služieb – odsunutie päty bez artefaktov: väčšia bezpečnostná rezerva (40 px), malá výplň sa nevkladá, výplňový riadok bez borderov a pozadia (zmizne čierna čiara pod pätou a prázdna tretia strana) // v1.35.019: výkaz služieb – appka si pred tlačou vypočíta chýbajúce miesto na strane a odsunie pätu na spodok listu; PDF tlačidlo odstránené // v1.35.018: výkaz služieb – nové tlačidlo „Uložiť PDF“: päta zaručene úplne dole na každej strane; podpisu vrátený pôvodný priestor // v1.35.017: výkaz služieb – poznámka a podpis presunuté do tabuľky, tfoot päta tak je na poslednej strane POD podpisom // v1.35.016: HOTFIX – nedefinovaná foot_html v tfoot páte spadla tlač výkazu; obsah päty inline // v1.35.015: výkaz služieb – päta na KAŽDEJ strane cez opakujúci sa tfoot (fixed päta sa v novom Chromium už neopakuje) // v1.35.012: Služby – vymazanie označených; v1.35.011: qty na 4 des. miesta
 try { var _avEl = document.getElementById('appVersion'); if (_avEl) _avEl.textContent = APP_VERSION; } catch (e) {} // v1.35.009: verzia v hlavičke sa vždy zobrazí podľa APP_VERSION // v1 = rok 2026; druhý pár = funkčné zmeny; tretí = opravy chýb // v1 = rok 2026; druhý pár = funkčné zmeny; tretí = opravy chýb
 let state = { dph: 23, dphRates: [0,5,10,19,20,23], items: [], docs: [], partners: [], company: {}, companyLogo: '', trash: {items: [], docs: [], partners: []}, alertMargin: 20, closedYears: [], dopravaOn: false, transport: [], sluzbaTypy: [] }; // v1.35.002: typy služieb
 // zoznam sadzieb DPH (ide pridať/odobrať v Nastaveniach – ak sa sadzba v minulosti/zákone zmení)
@@ -2603,6 +2612,28 @@ const whPlanOk = () => { const s = skladSession(); return !!(s && s.role === 'co
 let whFilter = 'all'; // filter pohybov na sklade: 'all' = všetky sklady, inak id skladu
 let whLast = null;    // naposledy zvolený sklad – nové doklady pri „Všetky“ mu patria
 const whCurrent = () => { if (whFilter !== 'all') { whLast = whFilter; return whFilter; } return (whLast && whList().some(w => w.id === whLast)) ? whLast : whDefault(); };
+// ====== ID skladových kariet (v1.36.031) – 4 písmená base-26 (aaaa…zzzz, 456 976 kombinácií) ======
+// kód karty je automatický, nedáva sa ručne; existujúcim kartám sa pridelí abecedne podľa názvu
+const itemCodeOfNum = (n) => { let s = ''; for (let i = 0; i < 4; i++) { s = String.fromCharCode(97 + (n % 26)) + s; n = Math.floor(n / 26); } return s; }; // 0=aaaa, 1=aaab, … 26=aaba
+function ensureItemCodes() { // v1.36.031: pridelí kódy kartám bez kódu (abecedne podľa názvu, najnižšie voľné kódy); duplikátny kód sa prideli znova; vracia počet novo pridelených
+  const collS = new Intl.Collator('sk', {numeric:true, sensitivity:'base'});
+  const seen = new Set(); const missing = [];
+  state.items.forEach(it => {
+    const c = String(it.code || '').trim().toLowerCase();
+    if (/^[a-z]{4}$/.test(c) && !seen.has(c)) { it.code = c; seen.add(c); }
+    else { it.code = ''; missing.push(it); }
+  });
+  if (!missing.length) return 0;
+  missing.sort((a,b) => collS.compare(a.name, b.name)); // abecedné pridelenie pre nové karty
+  let n = 0, assigned = 0;
+  for (const it of missing) {
+    while (n < 456976 && seen.has(itemCodeOfNum(n))) n++;
+    if (n >= 456976) break;
+    it.code = itemCodeOfNum(n); seen.add(it.code); n++; assigned++;
+  }
+  return assigned;
+}
+const applyWhDefaultView = () => { const v = state.whDefaultView; if (v && (v === 'all' || whList().some(w => w.id === v))) whFilter = v; }; // v1.36.031: po načítaní dát sa filter prepne na predvolený sklad
 // v1.25.000: sklady pri importe z Omegy – párovanie podľa názvu („Sklad č. 1“ ≈ „Sklad 1“), chýbajúce sklady sa vytvoria
 const whNormName = (s) => String(s||'').toLowerCase().replace(/\s+/g,'').replace(/\./g,'').replace(/č/g,'');
 const whMatchName = (name) => whList().find(w => whNormName(w.name) === whNormName(name)) || null; // v1.25.000: sklad podľa názvu (normalizovane), null ak neexistuje
@@ -2720,7 +2751,7 @@ const I18N = {
   'Záloha na môj Google Disk':'Backup to my Google Drive','🔐 Pripojiť môj Google účet':'🔐 Connect my Google account',
   '⏏ Odpojiť účet':'⏏ Disconnect account','☁ Zálohovať teraz (test)':'☁ Back up now (test)','↻ Obnoviť stav':'↻ Refresh status',
   'Prihlásenie cez Google':'Google sign-in','⏏ Odpojiť Google účet':'⏏ Disconnect Google account',
-  '💾 Denná záloha data.json na NAS':'💾 Daily data.json backup on NAS','📤 Export':'📤 Export','📥 Importy':'📥 Imports','🧾 Faktúry (JSON)':'🧾 Invoices (JSON)','📥 Importovať z Excelu':'📥 Import from Excel',
+  '💾 Denná záloha data.json na NAS':'💾 Daily data.json backup on NAS','📤 Export':'📤 Export','📥 Importy':'📥 Imports','🧾 Faktúry (JSON)':'🧾 Invoices (JSON)','Predvolený sklad (zobrazený po prihlásení)':'Default warehouse (shown after login)','V tlači a PDF dokladov (výdajka, príjemka, faktúra) uvádzať ID skladových kariet pred názvom položky':'Include stock card IDs before item names in document print and PDF (issue, receipt, invoice)','Všetky sklady (spolu)':'All warehouses (total)','📥 Importovať z Excelu':'📥 Import from Excel',
   '🔌 Spojenie a inštalácia na Synology DS223J':'🔌 Connection & installation on Synology DS223J',
   '🔌 Spojenie, inštalácia a NAS (vidí iba admin)':'🔌 Connection, installation & NAS (admin only)',
   '🏢 Údaje firmy (dodávateľ na dodacom liste)':'🏢 Company details (supplier on delivery note)',
@@ -2733,7 +2764,8 @@ const I18N = {
   '👥 Partneri (JSON)':'👥 Partners (JSON)','⇄ Pohyby (JSON)':'⇄ Movements (JSON)','Pohyby (JSON)':'Movements (JSON)',
   'Skladové karty / Partneri (JSON)':'Stock cards / Partners (JSON)',
   '🏢 Údaje o firme':'🏢 Company details','Spolu s DPH:':'Total incl. VAT:','Podpis a razítko:':'Signature and stamp:',
-  'IBAN / účet':'IBAN / account','E-mail / IBAN':'E-mail / IBAN',
+  'IBAN / účet':'IBAN / account','E-mail / IBAN':'E-mail / IBAN','Zapísaná v (ORSR)':'Registered in (Commercial Register)','Zapísaná v:':'Registered in:','📥 Importy a 📤 Export':'📥 Import & 📤 Export','🖥 Import z KROS Omegy':'🖥 Import from KROS Omega','📥 Import do ':'📥 Import into ','📤 Export z ':'📤 Export from ','Vystavil':'Issued by','Vystavovatelia dokladov (kto doklad vystavil)':'Document issuers (who issued the document)','Predvolený vystavovateľ':'Default issuer','＋ Pridať':'+ Add',
+  'Typ úhrady':'Payment type','Spôsob úhrady:':'Payment method:','Predvolený spôsob platby (typ úhrady na faktúre)':'Default payment method (invoice payment type)','Prevod':'Bank transfer','Platobná karta':'Payment card','Hotovosť':'Cash','QR platba – naskenuj v aplikácii banky':'QR payment – scan in your banking app',
   // title atribúty
   'Odhlásiť':'Sign out','Upozornenia (nízka prirážka)':'Alerts (low margin)','Upraviť':'Edit','Upraviť cenu':'Edit price',
   'Do koša':'To trash','Dvojklik = vložiť':'Double-click = insert','Dvojklik = označiť/odznačiť':'Double-click = mark/unmark',
@@ -2882,7 +2914,7 @@ async function loadState() {
         if (typeof state.companyLogo !== 'string') state.companyLogo = '';
         if (typeof state.dopravaOn !== 'boolean') state.dopravaOn = false; // v1.30.000: sekcia Doprava (predvolene vypnutá)
         if (!Array.isArray(state.transport)) state.transport = []; // v1.30.000: evidencia jázd
-        if (!Array.isArray(state.sluzbaTypy) || !state.sluzbaTypy.length) state.sluzbaTypy = [{name:'Doprava',emoji:'🚚',bg:'#e3ecff',fg:'#2b4f8a'},{name:'Rezanie',emoji:'✂️',bg:'#ffe9d6',fg:'#b45309'},{name:'Skladovanie',emoji:'🏭',bg:'#e0f2e9',fg:'#15803d'},{name:'Iné',emoji:'🔧',bg:'#f1e8ff',fg:'#7e22ce'}]; // v1.35.002: typy služieb (správa v Nastaveniach)
+        if (!Array.isArray(state.sluzbaTypy) || !state.sluzbaTypy.length) state.sluzbaTypy = [{name:'Doprava',emoji:'',bg:'#e3ecff',fg:'#2b4f8a'},{name:'Rezanie',emoji:'',bg:'#ffe9d6',fg:'#b45309'},{name:'Skladovanie',emoji:'',bg:'#e0f2e9',fg:'#15803d'},{name:'Iné',emoji:'',bg:'#f1e8ff',fg:'#7e22ce'}]; // v1.35.002: typy služieb (správa v Nastaveniach)
         state.transport.forEach(t => { // v1.35.002: migrácia jázd na služby
           if (!t.typ) { t.typ = 'Doprava'; t.popis = String(t.route||''); }
           if (t.qty === undefined || t.qty === null || Number(t.qty) <= 0) { t.qty = (Number(t.km) > 0 ? Number(t.km) : 1); t.unit = (Number(t.km) > 0 ? 'km' : 'ks'); }
@@ -2894,8 +2926,10 @@ async function loadState() {
         backend = 'php';
         setSaveState('✓ Ukladané na serveri', 'ok');
         window.__apiDiag = 'OK: api.php odpovedal platnými dátami (' + serverBody.length + ' B).';
+        applyWhDefaultView(); // v1.36.031: po prihlásení sa zobrazí predvolený sklad
         const nBackfill = backfillIcdph();
-        if (linkDocPartners() > 0 || nBackfill > 0) saveState();
+        const nCodes = ensureItemCodes(); // v1.36.031: existujúce karty dostanú ID kódy abecedne
+        if (linkDocPartners() > 0 || nBackfill > 0 || nCodes > 0) saveState();
         return;
       }
     }
@@ -2912,7 +2946,7 @@ async function loadState() {
   if (typeof state.companyLogo !== 'string') state.companyLogo = '';
         if (typeof state.dopravaOn !== 'boolean') state.dopravaOn = false; // v1.30.000: sekcia Doprava (predvolene vypnutá)
         if (!Array.isArray(state.transport)) state.transport = []; // v1.30.000: evidencia jázd
-        if (!Array.isArray(state.sluzbaTypy) || !state.sluzbaTypy.length) state.sluzbaTypy = [{name:'Doprava',emoji:'🚚',bg:'#e3ecff',fg:'#2b4f8a'},{name:'Rezanie',emoji:'✂️',bg:'#ffe9d6',fg:'#b45309'},{name:'Skladovanie',emoji:'🏭',bg:'#e0f2e9',fg:'#15803d'},{name:'Iné',emoji:'🔧',bg:'#f1e8ff',fg:'#7e22ce'}]; // v1.35.002: typy služieb (správa v Nastaveniach)
+        if (!Array.isArray(state.sluzbaTypy) || !state.sluzbaTypy.length) state.sluzbaTypy = [{name:'Doprava',emoji:'',bg:'#e3ecff',fg:'#2b4f8a'},{name:'Rezanie',emoji:'',bg:'#ffe9d6',fg:'#b45309'},{name:'Skladovanie',emoji:'',bg:'#e0f2e9',fg:'#15803d'},{name:'Iné',emoji:'',bg:'#f1e8ff',fg:'#7e22ce'}]; // v1.35.002: typy služieb (správa v Nastaveniach)
         state.transport.forEach(t => { // v1.35.002: migrácia jázd na služby
           if (!t.typ) { t.typ = 'Doprava'; t.popis = String(t.route||''); }
           if (t.qty === undefined || t.qty === null || Number(t.qty) <= 0) { t.qty = (Number(t.km) > 0 ? Number(t.km) : 1); t.unit = (Number(t.km) > 0 ? 'km' : 'ks'); }
@@ -2920,11 +2954,13 @@ async function loadState() {
         });
   backend = 'local';
   setSaveState('⚠ Lokálny režim (localStorage) – na NAS nahrajte api.php', 'err');
-  if (backfillIcdph() + linkDocPartners() > 0) saveState();
+  applyWhDefaultView(); // v1.36.031
+  if (backfillIcdph() + linkDocPartners() + ensureItemCodes() > 0) saveState();
 }
 let saveTimer = null;
 let skladRev = 0; // zámok proti súbežnej editácii (v1.05.000): verzia dát, ktorú má appka načítanú
 function saveState() {
+  ensureItemCodes(); // v1.36.031: nové karty dostanú ID kód ešte pred uložením
   if (backend === 'local') {
     localStorage.setItem('skladState', JSON.stringify(state));
     setSaveState('✓ Uložené lokálne', 'ok');
@@ -3150,6 +3186,7 @@ function updateBell() {
   });
 }
 function render() {
+  ensureItemCodes(); // v1.36.031: každá karta má vždy svoj 4-písmenový ID kód
   updateAccessInfo();
   const navDopr = document.getElementById('navDoprava'); // v1.30.000: sekcia Doprava sa zobrazuje len keď je zapnutá v Nastaveniach
   if (navDopr) navDopr.style.display = state.dopravaOn ? '' : 'none';
@@ -3195,6 +3232,7 @@ function renderKarty() {
       case 'name': return it.name;
       case 'unit': return it.unit||'';
       case 'qty': return s.qty;
+      case 'code': return it.code || '';
       case 'last': return s.lastPrice;
       case 'avg': return s.avgPrice;
       case 'value': return s.value;
@@ -3227,7 +3265,8 @@ function renderKarty() {
     else if (s.qty <= lowStockLimit) bg = ' style="background:#FFFFCC"';
     const svc = it.isService;
     return `<tr${bg} data-dbl-item="${esc(it.id)}" title="Dvojklik: upraviť kartu">
-      <td>${esc(it.name)}${svc ? ' <span style="background:#e3f2fd;border:1px solid #90caf9;border-radius:3px;padding:0 5px;font-size:10px;white-space:nowrap">🛠 služba</span>' : ''}${(whPlanOk() && whList().length > 1) ? ` <span class="muted" style="font-size:10px;white-space:nowrap" title="Sklad">🏢 ${esc(whName(whOf(it)))}</span>` : ''}</td>
+      <td style="font-family:ui-monospace,Consolas,monospace;font-weight:700;color:#5a6b7e" title="ID skladovej karty (4 písmená, pridelené automaticky)">${esc(it.code||'')}</td>
+      <td style="text-align:left">${esc(it.name)}${svc ? ' <span style="background:#e3f2fd;border:1px solid #90caf9;border-radius:3px;padding:0 5px;font-size:10px;white-space:nowrap">🛠 služba</span>' : ''}${(whPlanOk() && whList().length > 1) ? ` <span class="muted" style="font-size:10px;white-space:nowrap" title="Sklad">🏢 ${esc(whName(whOf(it)))}</span>` : ''}</td>
       <td><b>${fmt(s.qty, 2)}</b>${(!svc && Number(it.minQty) > 0 && s.qty <= Number(it.minQty)) ? ' <span class="bad" style="font-size:10px;white-space:nowrap" title="Pod minimálnym stavom: ' + fmt(Number(it.minQty),2) + '">⚠min</span>' : ''}</td><td>${esc(it.unit||'ks')}</td>
       <td>${(!svc && it.weight) ? fmt(it.weight,4) : '–'}</td>
       <td>${(!svc && it.weight) ? fmt(s.qty*(Number(it.weight)||0),2) + ' kg' : '–'}</td>
@@ -3326,8 +3365,8 @@ function renderKarty() {
     </div>
   </div>` : ''}
   <table>
-    <tr>${th('name','Položka')}${th('qty','Množstvo')}${th('unit','Jed.')}<th>kg/MJ</th><th>Hmotnosť</th>${th('last','Posledná nákupná')}${th('avg','Priemerná nákupná')}${th('value','Hodnota')}${th('sale', vatOn() ? 'Cenník bez DPH' : 'Cenník')}${vatOn() ? th('salevat','Cenník s DPH') : ''}${th('margin','Marža')}<th class="no-print">Akcie</th></tr>
-    ${rows || '<tr><td colspan="12" class="muted" style="text-align:center">Žiadne položky' + (q ? ' zodpovedajúce hľadaniu „'+esc(searchQuery)+'“.' : ' – pridajte prvú vyššie.') + '</td></tr>'}
+    <tr>${th('code','ID')}<th style="cursor:pointer;text-align:left" data-sort="name">Položka${arrow('name')}</th>${th('qty','Množstvo')}${th('unit','Jed.')}<th>kg/MJ</th><th>Hmotnosť</th>${th('last','Posledná nákupná')}${th('avg','Priemerná nákupná')}${th('value','Hodnota')}${th('sale', vatOn() ? 'Cenník bez DPH' : 'Cenník')}${vatOn() ? th('salevat','Cenník s DPH') : ''}${th('margin','Marža')}<th class="no-print">Akcie</th></tr>
+    ${rows || '<tr><td colspan="13" class="muted" style="text-align:center">Žiadne položky' + (q ? ' zodpovedajúce hľadaniu „'+esc(searchQuery)+'“.' : ' – pridajte prvú vyššie.') + '</td></tr>'}
   </table>
   <div class="row no-print" style="justify-content:space-between">
     <span class="muted">${q ? 'Nájdené' : 'Zobrazené'} ${pageSize>0 ? pageItems.length + ' z ' : ''}${total} položiek${q ? '' : ', spolu ' + state.items.length}</span>
@@ -3367,6 +3406,52 @@ let draftFromDoc = null; // v1.27.000: výdajka, z ktorej vzniká faktúra (fakt
 const addDaysISO = (iso, n) => { const d = new Date(String(iso || todayISO()) + 'T12:00:00'); d.setDate(d.getDate() + (Number(n)||0)); return d.toISOString().slice(0,10); }; // v1.23.000: splatná do = dátum + počet dní
 const INV_REV_TEXT_DEFAULT = 'Položky s 0 % DPH podliehajú preneseniu daňovej povinnosti podľa § 69 ods. 12 zákona č. 222/2004 Z. z. o DPH v znení neskorších predpisov. Daň priznáva a uhrádza odberateľ.'; // v1.23.000: záverečný text na faktúre (editovateľné v Nastaveniach)
 const invRevText = () => (String(state.invoiceReverseText||'').trim() || INV_REV_TEXT_DEFAULT);
+let draftPay = ''; // v1.36.034: faktúra – typ úhrady (prevod/karta/hotovost); prázdne = predvolený z Nastavení
+const PAY_TYPES = ['prevod', 'karta', 'hotovost']; // v1.36.034: typy úhrady faktúry
+const PAY_LABELS = {prevod: 'Prevod', karta: 'Platobná karta', hotovost: 'Hotovosť'}; // v1.36.034
+const defPay = () => (PAY_TYPES.includes(state.defPay) ? state.defPay : 'prevod'); // v1.36.034: predvolený spôsob platby z Nastavení → Fakturácia (fallback Prevod)
+const docPayOf = (d) => (PAY_TYPES.includes(d.pay) ? d.pay : defPay()); // v1.36.034: typ úhrady faktúry (staršie faktúry bez údaju = predvolený)
+function spaydStr(d, amount) { // v1.36.034: SPAYD reťazec pre QR platbu faktúry (rovnaký formát ako pri objednávke predplatného)
+  const iban = String((state.company || {}).iban || '').replace(/\s+/g, '').toUpperCase();
+  if (!iban) return '';
+  const am = (Number(amount) || 0).toFixed(2);
+  const rn = String((state.company || {}).name || '').replace(/\*/g, ' ').slice(0, 35);
+  const vs = String((d && (d.vs || d.ref)) || '').replace(/[^0-9A-Za-z]/g, '').slice(0, 10);
+  return 'SPD*1.0*ACC:' + iban + '*AM:' + am + '*CC:EUR*RN:' + rn + '*X-VS:' + vs;
+}
+let draftIssuer = ''; // v1.36.036: kto doklad vystavil (prázdne = predvolený vystavovateľ z Nastavení)
+const issuerList = () => { // v1.36.036: zoznam vystavovateľov (z Nastavení) + kontakt ako záložná možnosť
+  const L = Array.isArray((state.company || {}).issuers) ? state.company.issuers.filter(Boolean).map(x => String(x).trim()).filter(Boolean) : [];
+  const c = String((state.company || {}).contact || '').trim();
+  return (c && !L.includes(c)) ? [...L, c] : L;
+};
+const defIssuer = () => { const L = issuerList(); return (L.includes((state.company || {}).defIssuer) ? state.company.defIssuer : (L[0] || '')); }; // v1.36.036
+const docIssuerOf = (d) => { const L = issuerList(); const v = String((d || {}).issuer || '').trim(); return (v && L.includes(v)) ? v : defIssuer(); }; // v1.36.036: vystavovateľ dokladu (staré doklady = predvolený)
+function payQrSvg(spd, cell) { // v1.36.034: QR kód (SPAYD) ako inline SVG na faktúre; '' keď sa nepodarí
+  try {
+    if (typeof qrcode !== 'function') return '';
+    const qr = qrcode(0, 'M');
+    qr.addData(spd, 'Byte');
+    qr.make();
+    const n = qr.getModuleCount(), pad = 4, sz = n * cell + pad * 2;
+    let out = '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 ' + sz + ' ' + sz + '" style="background:#fff" xmlns="http://www.w3.org/2000/svg">';
+    out += '<rect width="' + sz + '" height="' + sz + '" fill="#ffffff"/>';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { if (qr.isDark(y, x)) out += '<rect x="' + (pad + x * cell) + '" y="' + (pad + y * cell) + '" width="' + cell + '" height="' + cell + '" fill="#000"/>'; }
+    return out + '</svg>';
+  } catch(e) { return ''; }
+}
+// v1.36.037: poznámka na výdajke, že bola vyfaktúrovaná (rovnaký princíp ako „Automaticky vytvorené k faktúre č. X")
+function stripFakNote(n) { // odstráni časť „Vyfaktúrované faktúrou č. ..." z poznámky (používa sa pri zmene čísla faktúry aj pri jej zmazaní)
+  const t = String(n || '');
+  const i = t.indexOf('Vyfaktúrované faktúrou č.');
+  if (i < 0) return t;
+  return t.slice(0, i).replace(/[\s;·]+$/, '').trim();
+}
+function addFakNote(n, ref) { // pridá/obnoví „Vyfaktúrované faktúrou č. X" na koniec poznámky (existujúci údaj sa nahradí)
+  const base = stripFakNote(n);
+  const mark = 'Vyfaktúrované faktúrou č. ' + (ref || '');
+  return base ? base + ' · ' + mark : mark;
+}
 const vatOn = () => !!(state.company && state.company.vatPayer); // v1.24.000: neplatiteľ DPH → celá aplikácia bez DPH (iba množstvo, cena, suma)
 // v1.24.000: má koncept faktúry aspoň jeden vyplnený riadok s 0 % DPH (alebo prázdnu sadzbu = 0 %)?
 const draftHasZeroVat = () => draftLines.some(l => (l.itemId || (l.cpNew && l.name)) && (Number(l.qty)||0) > 0 && l.dph !== undefined && l.dph !== null && (String(l.dph) === '' || Number(l.dph) === 0));
@@ -3971,7 +4056,7 @@ function renderDocs(section = 'pohyby') {
   const eIn = editing && (editing.type==='P'||editing.type==='R');
   const opts = state.items.map(i=>{
     const s = stockF[i.id]||{qty:0,avgPrice:0};
-    return `<option value="${i.id}" data-price="${eIn ? (s.avgPrice||s.lastPrice||'') : (i.salePrice||'')}">${esc(i.name)} (${fmt(s.qty,0)} ${esc(i.unit||'ks')})</option>`;
+    return `<option value="${i.id}" data-price="${eIn ? (s.avgPrice||s.lastPrice||'') : (i.salePrice||'')}">${esc(i.code ? i.code + ' · ' : '')}${esc(i.name)} (${fmt(s.qty,0)} ${esc(i.unit||'ks')})</option>`; // v1.36.032: ID karty vo výbere
   }).join('');
   const DPH_RATES = dphRatesList();
   const priceHint = type==='C' ? 'ponuková cena €' : ((type==='P'||type==='R'||type==='M'||type==='FI') ? 'nákupná cena €' : 'výdajová cena €');
@@ -3979,7 +4064,7 @@ function renderDocs(section = 'pohyby') {
   const dphOpts = (sel) => (type==='V' ? `<option value="" ${String(sel ?? '') === '' ? 'selected' : ''}>prázdne (0 %)</option>` : '') + DPH_RATES.map(r=>`<option value="${r}" ${Number(sel)===r?'selected':''}>${r} %</option>`).join('');
   const collSK = new Intl.Collator('sk', {numeric:true, sensitivity:'base'});
   const sortedItems = [...state.items].sort((a,b)=>collSK.compare(a.name,b.name));
-  const datalist = `<datalist id="itemsList">${sortedItems.map(i=>`<option value="${esc(i.name)}">`).join('')}</datalist>`;
+  const datalist = `<datalist id="itemsList">${sortedItems.map(i=>`<option value="${esc(i.name)}">${esc(i.code ? i.code + ' · ' + i.name : '')}</option>`).join('')}</datalist>`; // v1.36.032: ponuka zobrazuje ID karty, do poľa sa vloží názov
   const lineRows = draftLines.map((l, idx) => {
     const it = itemById(l.itemId) || {};
     const eff = effPrice(l);
@@ -4080,12 +4165,16 @@ function renderDocs(section = 'pohyby') {
       <div class="wxd-step"><div class="k">2 · ${partnerLbl}</div>
         <div class="v"><input id="docPartner" list="partnersList" value="${esc(draftPartner || (!editing && type==='M' ? 'Manko' : (!editing && type==='R' ? 'Prebytok' : '')))}" placeholder="začni písať…"><button class="btn sec" type="button" id="partnerPick" title="Vybrať partnera zo zoznamu">👤</button></div></div>
       <div class="wxd-step wxd-step-note"><div class="k">3 · Poznámka (vytlačí sa na doklade)</div><textarea id="docNote" rows="1" placeholder="Dopíš poznámku…">${esc(draftNote)}</textarea></div>
+${(type!=='FI' && issuerList().length > 1) ? `<div class="wxd-step"><div class="k">4 · Vystavil</div><div class="v"><select id="docIssuer" title="Kto doklad vystavil – vypíše sa na tlači aj PDF (vystavovatelia sa spravujú v Nastaveniach → Údaje o firme)">${issuerList().map(n => `<option value="${esc(n)}" ${(docIssuerOf({issuer: draftIssuer}) === n) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div></div>` : ''}
+
     </div>
     ${(type==='F'||type==='FI') ? `<div class="wxd-fak">
       <div class="field"><label>Dátum dodania (DUZP)</label><input type="date" id="docDeliv" value="${draftDeliv || todayISO()}"></div>
       <div class="field"><label>Splatnosť (dní)</label><input type="number" id="docDueDays" min="0" step="1" style="width:80px" value="${(() => { const base = (editing && editing.date) || todayISO(); const due = draftDue || addDaysISO(base, 14); const n = Math.round((new Date(due + 'T12:00:00') - new Date(base + 'T12:00:00')) / 86400000); return (n >= 0 ? n : 14); })()}"></div> <!-- v1.3.3: splatnosť v dňoch, predvolené 14 -->
       <div class="field"><label>Splatná do</label><input type="date" id="docDue" value="${draftDue || addDaysISO(todayISO(), 14)}"></div>
       <div class="field"><label>Variabilný symbol</label><input id="docVs" size="12" value="${esc(draftVs)}" placeholder="automaticky číslo faktúry"></div>
+${type==='F' ? `<div class="field"><label>Typ úhrady</label><select id="docPay" title="Spôsob platby – vypíše sa na faktúre v tlači aj PDF; pri Prevode sa na faktúru pridá aj QR kód (banková aplikácia ho naskenuje a platba je predvyplnená)">${PAY_TYPES.map(t => `<option value="${t}" ${((draftPay || defPay())===t)?'selected':''}>${PAY_LABELS[t]}</option>`).join('')}</select></div>` : ''}
+
       <div class="field" style="justify-content:flex-end"><label style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="fakPaid" ${draftPaid?'checked':''}> ✓ Zaplatená</label></div>
       <div class="field"><label>Dátum zaplatenia</label><input type="date" id="fakPaidDate" value="${draftPaidDate || (draftPaid ? todayISO() : '')}"></div>
       ${(vatOn() && type==='F') ? `<div class="field" style="justify-content:flex-end"><label style="display:flex;gap:5px;align-items:center" title="Poznámka o prenesení daňovej povinnosti (§ 69 ods. 12 zákona 222/2004). Zaškrtne sa automaticky, keď nejaký riadok má 0 % DPH – ručne ju možno zapnúť alebo vypnúť."><input type="checkbox" id="fakInvRev" ${(draftInvRev === null ? draftHasZeroVat() : draftInvRev) ? 'checked':''}> ⚠ Poznámka o prenose daňovej povinnosti</label></div>` : ''}
@@ -4175,7 +4264,9 @@ function duplicateDocToday(id) { // v1.30.003: duplikovať doklad s dnešným d�
     cp.invRev = !!d.invRev;
   }
   if (!confirm('Duplikovať doklad ' + (d.ref||'') + ' s dnešným dátumom (' + dateSk(cp.date) + ')?\n\nNové číslo: ' + cp.ref)) return;
-  state.docs.push(cp); stockDirty();
+  state.docs.push(cp);
+    if (d.pay) cp.pay = d.pay; // v1.36.034: typ úhrady sa pri duplikovaní preberie
+    if (d.issuer) cp.issuer = d.issuer; // v1.36.036: vystavovateľ sa pri duplikovaní preberie stockDirty();
   skladAudit('⧉ Duplikovaný doklad ' + (d.ref||'') + ' → ' + cp.ref + ' (' + dateSk(cp.date) + ')');
   saveState(); render();
 }
@@ -6529,7 +6620,7 @@ function renderDoprava() {
   if (q) list = list.filter(t => [t.popis, t.route, t.partner, t.note, t.typ].some(v => String(v||'').toLowerCase().includes(q)));
   list.sort((a,b) => String(b.date||'').localeCompare(String(a.date||'')) || String(b.id||'').localeCompare(String(a.id||'')));
   const badge = (t) => { const d = (state.sluzbaTypy||[]).find(y => y.name === (t.typ||'Doprava')); return d
-    ? '<span style="display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;background:' + d.bg + ';color:' + d.fg + '">' + esc(d.emoji||'') + ' ' + esc(d.name) + '</span>'
+    ? '<span style="display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;background:' + d.bg + ';color:' + d.fg + '">' + esc(d.name) + '</span>'
     : '<span class="muted" style="font-size:12px;font-weight:700">' + esc(t.typ||'Doprava') + '</span>'; };
   const row = (t) => {
     const dph = (!vatOn() || t.dph === '' || t.dph === null || t.dph === undefined) ? null : Number(t.dph);
@@ -6594,7 +6685,7 @@ function renderDoprava() {
     <button class="btn sec" id="trSelDel" title="Zmaže zaškrtnuté služby" style="color:#b91c1c">🗑 Vymazať označené</button> <!-- v1.35.012 / v1.1.5: hromadné vymazanie -->
     <button class="btn sec" id="trSelNone" title="Zrušiť označenie">✕ Zrušiť označenie</button>
   </div>` : '';
-  const typyOpts = (state.sluzbaTypy||[]).map(y => `<option value="${esc(y.name)}"${sluzbaFilter.typ === y.name ? ' selected' : ''}>${esc(y.emoji||'')} ${esc(y.name)}</option>`).join('');
+  const typyOpts = (state.sluzbaTypy||[]).map(y => `<option value="${esc(y.name)}"${sluzbaFilter.typ === y.name ? ' selected' : ''}>${esc(y.name)}</option>`).join('');
   return `
   <h2>🛠️ Služby</h2>
   ${selBar}
@@ -6654,7 +6745,7 @@ function openTransportForm(id) { // v1.35.002: nová aj úprava existujúcej slu
   const t = id ? state.transport.find(x => x.id === id) : null;
   if (id && !t) return;
   const old = document.getElementById('transportFormOverlay'); if (old) old.remove();
-  const typy = state.sluzbaTypy && state.sluzbaTypy.length ? state.sluzbaTypy : [{name:'Doprava',emoji:'🚚'}];
+  const typy = state.sluzbaTypy && state.sluzbaTypy.length ? state.sluzbaTypy : [{name:'Doprava',emoji:''}];
   const curTyp = (t && t.typ) || typy[0].name;
   const ov = document.createElement('div');
   ov.id = 'transportFormOverlay';
@@ -6666,7 +6757,7 @@ function openTransportForm(id) { // v1.35.002: nová aj úprava existujúcej slu
     </div>
     <div class="row" style="margin-top:10px">
       <div class="field"><label>Typ služby</label>
-        <select id="trTyp">${typy.map(y => `<option value="${esc(y.name)}"${curTyp === y.name ? ' selected' : ''}>${esc(y.emoji||'')} ${esc(y.name)}</option>`).join('')}</select></div>
+        <select id="trTyp">${typy.map(y => `<option value="${esc(y.name)}"${curTyp === y.name ? ' selected' : ''}>${esc(y.name)}</option>`).join('')}</select></div>
       <div class="field"><label>Dátum</label><input type="date" id="trDate" value="${esc(t ? (t.date || todayISO()) : todayISO())}"></div>
     </div>
     <div class="row">
@@ -6778,7 +6869,7 @@ function openTransportReport() { // v1.35.002: tlač výkazu služieb – obdobi
   ov.id = 'transportReportOverlay';
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1005;overflow:auto;padding:24px 10px';
   const partners = [...new Set(state.transport.map(t => String(t.partner||'').trim()).filter(Boolean))].sort((a,b) => a.localeCompare(b,'sk'));
-  const typy = state.sluzbaTypy && state.sluzbaTypy.length ? state.sluzbaTypy : [{name:'Doprava',emoji:'🚚'}];
+  const typy = state.sluzbaTypy && state.sluzbaTypy.length ? state.sluzbaTypy : [{name:'Doprava',emoji:''}];
   const yr = String((new Date()).getFullYear());
   ov.innerHTML = `<div style="background:#fff;max-width:480px;margin:0 auto;border-radius:8px;padding:16px 18px;box-shadow:0 8px 30px rgba(0,0,0,.3)">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
@@ -6795,7 +6886,7 @@ function openTransportReport() { // v1.35.002: tlač výkazu služieb – obdobi
         <select id="trrPartner" style="width:100%"><option value="">Všetci odberatelia</option>${partners.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('')}</select>
       </div>
       <div class="field"><label>Typ</label>
-        <select id="trrTyp"><option value="">Všetky typy</option>${typy.map(y => `<option value="${esc(y.name)}">${esc(y.emoji||'')} ${esc(y.name)}</option>`).join('')}</select>
+        <select id="trrTyp"><option value="">Všetky typy</option>${typy.map(y => `<option value="${esc(y.name)}">${esc(y.name)}</option>`).join('')}</select>
       </div>
     </div>
     <button class="btn" id="trrPrint" style="width:100%;margin-top:6px">🖨 Tlač</button>
@@ -6818,7 +6909,7 @@ function printTransportReport(from, to, partner, typ) { // v1.35.002: výkaz slu
     .filter(t => !partner || String(t.partner||'').trim() === partner)
     .filter(t => !typ || String(t.typ||'Doprava') === typ)
     .sort((a,b) => String(a.date||'').localeCompare(String(b.date||'')));
-  const badgeTxt = (t) => { const d = (state.sluzbaTypy||[]).find(y => y.name === (t.typ||'Doprava')); return ((d && d.emoji) ? d.emoji + ' ' : '') + (t.typ||'Doprava'); };
+  const badgeTxt = (t) => { const d = (state.sluzbaTypy||[]).find(y => y.name === (t.typ||'Doprava')); return t.typ||'Doprava'; };
   const rows = list.map(t => {
     const dph = (!vatOn() || t.dph === '' || t.dph === null || t.dph === undefined) ? null : Number(t.dph);
     const suma = trSuma(t);
@@ -6875,7 +6966,7 @@ function renderSluzbaTypySettings() { // v1.35.002: zoznam typov služieb v Nast
   wrap.innerHTML = typy.map((y, i) => {
     const cnt = state.transport.filter(t => String(t.typ||'Doprava') === y.name).length;
     return `<div style="display:flex;align-items:center;gap:10px;padding:6px 4px;border-bottom:1px solid #f0f3f8">
-      <span style="display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:${y.bg};color:${y.fg}">${esc(y.emoji||'')} ${esc(y.name)}</span>
+      <span style="display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:${y.bg};color:${y.fg}">${esc(y.name)}</span>
       <span class="muted" style="margin-left:auto;font-size:12px">${cnt} záznamov</span>
       <button class="btn sec" data-sluzba-typ-del="${i}" title="Odobrať typ">🗑</button>
     </div>`;
@@ -6888,7 +6979,7 @@ function renderSluzbaTypySettings() { // v1.35.002: zoznam typov služieb v Nast
     if (!used && !confirm('Odobrať typ „' + y.name + '"?')) return;
     state.sluzbaTypy.splice(+b.dataset.sluzbaTypDel, 1);
     if (sluzbaFilter.typ === y.name) sluzbaFilter.typ = '';
-    skladAudit('🛠️ Typ služby odobratý: ' + y.name);
+    skladAudit('Typ služby odobratý: ' + y.name);
     saveState(); renderSluzbaTypySettings(); render();
   });
 }
@@ -6927,6 +7018,13 @@ function renderSettings() {
     <div class="row no-print" style="align-items:center">
       <div class="field"><label>Logo firmy (zobrazí sa na dodacom liste)</label>
         <label class="btn sec" style="display:inline-block">Vybrať obrázok<input type="file" id="coLogoFile" accept="image/*" style="display:none"></label>
+      <div class="field grow"><label>Zapísaná v (ORSR)</label><input id="coOrsr" style="width:100%" value="${esc(state.company.orsr||'')}" placeholder="napr. Okresný súd Topoľčany, oddiel: Sro, vložka č.: 12345/P" title="Zápis v obchodnom registri (ORSR) – vypíše sa v bloku dodávateľa na faktúre, dodacom liste a v ich PDF"></div>
+    <div class="row" style="margin-top:6px">
+      <div class="field grow"><label>Vystavovatelia dokladov (kto doklad vystavil)</label><input id="coIssuerNew" style="width:100%" placeholder="napíš meno a klikni na ＋ Pridať" value=""></div>
+      <button class="btn" id="coIssuerAdd">＋ Pridať</button>
+      <div class="field"><label>Predvolený vystavovateľ</label><select id="coDefIssuer" title="Vystavovateľ, ktorý sa predvyplní pri novom doklade; každý doklad si pamätá vlastnú voľbu (zmeniť sa dá priamo vo formulári dokladu)">${issuerList().map(n => `<option value="${esc(n)}" ${defIssuer()===n?'selected':''}>${esc(n)}</option>`).join('')}</select></div>
+    </div>
+    ${issuerList().length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 2px">${issuerList().map(n => `<span style="display:inline-flex;align-items:center;gap:5px;background:#eef1f5;border:1px solid #d7dce1;border-radius:14px;padding:2px 10px;font-size:12px">${esc(n)}${defIssuer()===n ? ' <span title="Predvolený vystavovateľ">⭐</span>' : ''}${((state.company.issuers||[]).includes(n)) ? `<button class="btn sec" data-issuer-del="${esc(n)}" title="Odstrániť zo zoznamu vystavovateľov" style="padding:0 6px">✕</button>` : ''}</span>`).join('')}</div>` : ''}
         ${state.companyLogo ? `<button class="btn danger" id="coLogoRemove">Odstrániť logo</button>` : ''}
       </div>
       ${state.companyLogo ? `<img src="${state.companyLogo}" alt="logo" style="max-height:60px;max-width:180px;border:1px solid #d7dce1;border-radius:4px;padding:2px;background:#fff">` : '<span class="muted">Logo nie je nastavené.</span>'}
@@ -6940,23 +7038,22 @@ function renderSettings() {
     <p class="muted" style="margin:8px 0 0">Heslo sa vyžiada pri otvorení firmy vo výbere firiem. Chráni pred otvorením dát inou osobou na tomto počítači. Pozn.: dáta sú stále uložené ako súbor v priečinku aplikácie – heslo nie je šifrovanie dát.</p>
   </div>` : ''}
   <div class="card">
-    <h2 style="margin-top:0">🛠️ Sekcia Služby</h2>
+    <h2 style="margin-top:0">Sekcia Služby</h2> <!-- v1.36.039: bez emoji -->
     <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="dopravaOnChk" ${state.dopravaOn ? 'checked' : ''}> Zobraziť sekciu Služby v menu (evidencia služieb a výkaz služieb)</label>
-    <p class="muted">Predvolene vypnuté. Zapnutie pridá do menu sekciu 🛠️ Služby (medzi Cenové ponuky a Fakturáciu): zadávanie služieb (doprava, rezanie, skladovanie…), príznaky vyfakturované/zaplatené, mesačné súčty, filtre a tlač výkazu služieb za obdobie, odberateľa a typ.</p>
+    <p class="muted">Predvolene vypnuté. Zapnutie pridá do menu sekciu Služby (medzi Cenové ponuky a Fakturáciu): zadávanie služieb (doprava, rezanie, skladovanie…), príznaky vyfakturované/zaplatené, mesačné súčty, filtre a tlač výkazu služieb za obdobie, odberateľa a typ.</p>
     <h3 style="margin:12px 0 4px;font-size:13px">Typy služieb</h3>
     <div id="sluzbaTypList"></div>
     <div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:8px">
-      <div class="field"><label>Emoji</label><input id="sluzbaTypEmoji" placeholder="🔧" maxlength="4" style="width:70px"></div>
       <div class="field grow" style="min-width:160px"><label>Názov typu</label><input id="sluzbaTypName" placeholder="napr. Montáž" style="width:100%"></div>
       <div class="field"><label>Farba</label>
         <select id="sluzbaTypColor">
-          <option value="#e3ecff|#2b4f8a">🔵 modrá</option>
-          <option value="#ffe9d6|#b45309">🟠 oranžová</option>
-          <option value="#e0f2e9|#15803d">🟢 zelená</option>
-          <option value="#f1e8ff|#7e22ce">🟣 fialová</option>
-          <option value="#fde8e8|#b91c1c">🔴 červená</option>
-          <option value="#fdf3d7|#a16207">🟡 žltá</option>
-          <option value="#e5f3fa|#0e7490">🩵 tyrkysová</option>
+          <option value="#e3ecff|#2b4f8a">modrá</option>
+          <option value="#ffe9d6|#b45309">oranžová</option>
+          <option value="#e0f2e9|#15803d">zelená</option>
+          <option value="#f1e8ff|#7e22ce">fialová</option>
+          <option value="#fde8e8|#b91c1c">červená</option>
+          <option value="#fdf3d7|#a16207">žltá</option>
+          <option value="#e5f3fa|#0e7490">tyrkysová</option>
         </select></div>
       <button class="btn" id="sluzbaTypAdd">+ Pridať typ</button>
     </div>
@@ -6971,6 +7068,12 @@ function renderSettings() {
     <p class="muted" style="font-size:11px">Faktúry vystavuješ v sekcii 🧾 Fakturácia alebo tlačidlom 🧾 priamo na výdajke (plán Legend). PDF faktúry vlož do Doklado – odtiaľ sa odošle odberateľovi ako e-faktúra. Splatnosť faktúry môžeš nastaviť pri každom partnerovi (položka Splatnosť dní); ak nie je vyplnená, používa sa 14 dní.${vatOn() ? ' Poznámku o prenose daňovej povinnosti zapneš/vypneš checkboxom priamo vo faktúre (automaticky zaškrtnutá, keď nejaký riadok má 0 % DPH).' : ''}</p>
   </div>
   <div class="card">
+    <div class="row" style="margin-top:8px">
+      <div class="field"><label>Predvolený spôsob platby (typ úhrady na faktúre)</label>
+        <select id="defPaySel" title="Typ úhrady, ktorý sa predvyplní pri novej faktúre (každá vystavená faktúra si pamätá vlastnú voľbu). Prevod = na faktúre sa v tlači aj PDF zobrazí QR kód na úhradu.">${PAY_TYPES.map(t => `<option value="${t}" ${defPay()===t?'selected':''}>${PAY_LABELS[t]}</option>`).join('')}</select>
+      </div>
+      <button class="btn" id="defPaySave">Uložiť</button>
+    </div>
     <h2 style="margin-top:0">${vatOn() ? '🧮 DPH' : '🔔 Upozornenia'}</h2>
     <div class="row">
       ${vatOn() ? `<div class="field"><label>Predvolená DPH (%)</label>
@@ -6998,26 +7101,17 @@ function renderSettings() {
     ${(ses && ses.role === 'company' && ses.plan === 'legend')
       ? `<div class="row" style="align-items:center;flex-wrap:wrap">
       <label style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" id="printFooterChk" ${state.printFooter===false?'':'checked'}> Zobrazovať v päte výdajky „Vytvorené programom wexio – Skladová evidencia“</label>
+    <div class="row" style="align-items:center;flex-wrap:wrap">
+      <label style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" id="printItemCodesChk" ${state.printItemCodes===false?'':'checked'}> V tlači a PDF dokladov (výdajka, príjemka, faktúra) uvádzať ID skladových kariet pred názvom položky</label>
+      <button class="btn" id="printItemCodesSave">Uložiť</button>
+    </div>
+    <p class="muted" style="font-size:12px">ID karta = 4-písmenový kód zo Skladových kariet (napr. <b>aaaa · Betónová miešačka</b>). Vypnutím zostane tlač bez kódov.</p>
       <button class="btn" id="printFooterSave">Uložiť</button>
     </div>
     <p class="muted">Ako plán Legend môžete túto pätičku na vytlačených a PDF výdajkách vypnúť.</p>`
       : `<p class="muted">Na vytlačených a PDF výdajkách sa v päte zobrazuje <b>„Vytvorené programom wexio – Skladová evidencia“</b>. V pláne <b>Legend</b> ju možno vypnúť.</p>`}
   </div>
-  <div class="card no-print">
-    <h2 style="margin-top:0">🔑 API kľúče</h2>
-    ${(ses && ses.role === 'company' && (ses.plan === 'pro' || ses.plan === 'legend'))
-      ? `<p class="muted">Kľúče umožňujú iným programom pracovať s dátami cez api.php bez prihlásenia – hlavička <b>X-Api-Key</b>. Kľúč je v zozname <b>skrytý pod hviezdičkami</b> – tlačidlom 👁 ho zobrazíš a 📋 skopíruješ kedykoľvek znova. Na serveri je uložený <b>zašifrovaný</b> (AES-256), nie ako čistý text. Limit: ${ses.plan === 'legend' ? 'neobmedzene (Legend)' : 'max 3 kľúče (Pro)'}, max 2000 volaní denne. Pozor: pre firmu so zapnutým E2EE šifrovaním API nie je dostupné.</p>
-    <div id="apiKeyList"><span class="muted">Načítavam…</span></div>
-    <div class="row" style="margin-top:10px;align-items:flex-end">
-      <div class="field"><label>Názov (na čo kľúč slúži)</label><input id="akName" placeholder="napr. Tabuľka skladu"></div>
-      <div class="field"><label>Oprávnenia</label><select id="akScope"><option value="ro">Len čítanie</option><option value="rw">Čítanie + zápis</option></select></div>
-      <button class="btn" id="akCreate">+ Vytvoriť kľúč</button>
-      <button class="btn sec" id="akHelp">📘 Návod</button>
-      <button class="btn sec" id="akShopHelp">🛒 Návod e-shop</button>
-    </div>
-    <p class="muted" style="font-size:12px">Endpointy (vždy s hlavičkou X-Api-Key): <code>GET api.php?fn=api_items</code> (karty + stavy; voliteľné <code>&amp;wh=ID skladu</code>), <code>GET api.php?fn=api_docs</code> (zoznam dokladov), <code>GET api.php?fn=api_doc&amp;id=…</code> (jeden doklad), <code>POST api.php?fn=api_move</code> (vytvorí príjemku/výdajku, len kľúč „čítanie + zápis“; teló: <code>{"type":"P","partner":"…","lines":[{"itemId":"…","qty":5,"price":10}]}</code>).</p>`
-      : '<p class="muted">API kľúče sú dostupné v plánoch <b>Pro</b> a <b>Legend</b>.</p>'}
-  </div>
+
   <div class="card">
     <h2 style="margin-top:0">🎨 Značky a farby (výdajky)</h2>
     <p class="muted">V Pohyboch na sklade má každá výdajka úplne vľavo dve značky: <b>🚗 auto</b> a <b>€ euro</b>. <b>Dvojklikom</b> ich zapnete/vypnete – zapnutá značka sa zobrazí ako farebná gulôčka (🚗 žltá, € červená).</p>
@@ -7047,6 +7141,15 @@ function renderSettings() {
       <div class="field grow" style="min-width:220px"><label>Nový sklad – názov</label><input id="whNewName" style="width:100%" placeholder="napr. Predajňa"></div>
       <button class="btn" id="whAddBtn">+ Pridať sklad</button>
     </div>
+<div class="row" style="align-items:flex-end;flex-wrap:wrap;margin-top:10px">
+      <div class="field"><label>Predvolený sklad (zobrazený po prihlásení)</label>
+        <select id="whDefaultViewSel">
+          <option value="all" ${(state.whDefaultView || 'all') === 'all' ? 'selected' : ''}>Všetky sklady (spolu)</option>
+          ${whList().map(w => `<option value="${esc(w.id)}" ${state.whDefaultView === w.id ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}
+        </select>
+      </div>
+      <span class="muted" style="font-size:12px;align-self:center">Sekcie Skladové karty a Pohyby sa po prihlásení rovno prepnú na tento sklad (predvolene Všetky).</span>
+    </div>
     <p class="muted" style="font-size:12px">Sklad zmazať možno, len keď doň nepatrí žiadna karta ani doklad (karty presunte v ich úpravách – zásoba sa presunie spolu s kartou).</p>`
     : `<p class="muted">Máte jeden sklad. <b>Ďalšie sklady</b> (presúvanie kariet medzi skladmi, pohyby podľa skladu) sú dostupné v plánoch <b>Pro a Legend</b>.</p>`}
   </div>
@@ -7069,57 +7172,47 @@ function renderSettings() {
     <p class="muted">Prehľad skladových zásob k ľubovoľnému dňu (množstvá, skladové ceny, hodnota) vrátane celkového súčtu.</p>
   </div>
   <div class="card">
-    <h2 style="margin-top:0">📥 Importy</h2>
-    <p class="muted">Import je bezpečný: existujúce záznamy sa zlúčia alebo preskočia, nič sa neprepíše bez potvrdenia.</p>
-    <div style="font-size:12px;font-weight:700;color:#5a6b7e;text-transform:uppercase;letter-spacing:.5px;margin:10px 0 6px">🖥 Z KROS Omega</div>
-    <div class="row" style="align-items:center;flex-wrap:wrap">
-      <label class="btn sec" style="display:inline-block">📦 Skladové karty (txt)<input type="file" id="omegaFile" accept=".txt" style="display:none"></label>
-      <span id="omegaOut" class="muted" style="font-size:12px"></span>
-    </div>
-    <div class="row" style="align-items:center;flex-wrap:wrap;margin-top:6px">
-      <label class="btn sec" style="display:inline-block">⇄ Pohyby (txt)<input type="file" id="omegaMovesFile" accept=".txt" style="display:none"></label>
-      <span id="omegaMovesOut" class="muted" style="font-size:12px"></span>
-    </div>
-    <div class="row" style="align-items:center;flex-wrap:wrap;margin-top:6px">
-      <label class="btn sec" style="display:inline-block">👤 Partneri (txt)<input type="file" id="omegaPartnersFile" accept=".txt" style="display:none"></label>
-      <span id="omegaPartnersOut" class="muted" style="font-size:12px"></span>
-    </div>
-    <p class="muted" style="margin-top:4px;font-size:12px">Karty: načítajú sa názov, jednotka, cenníková cena a DPH; karty s rovnakým názvom sa zlúčia. Pohyby: načítajú sa doklady (príjemky/výdajky) priamo z výpisu – položky sa spária s kartami podľa názvu, už importované doklady sa preskočia.</p>
-    <hr style="border:0;border-top:1px solid #d7dce1;margin:12px 0">
-    <div style="font-size:12px;font-weight:700;color:#5a6b7e;text-transform:uppercase;letter-spacing:.5px;margin:0 0 6px">📥 Zo Skladovej evidencie (súbory z Exportu)</div>
-    <div class="row" style="align-items:center;gap:8px;flex-direction:column;align-items:flex-start">
-      <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
-        <label class="btn sec" style="display:inline-block">📦 Skladové karty (JSON)<input type="file" id="itemsFile" accept=".json" style="display:none"></label>
-        <span id="itemsOut" class="muted" style="font-size:12px"></span>
+    <h2 style="margin-top:0">📥 Importy a 📤 Export</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:8px;align-items:stretch"><!-- v1.36.038: tri bubliny vedľa seba -->
+      <div style="border:1px solid #d7dce1;border-radius:18px;padding:14px 12px;background:#fafbfd;box-shadow:0 1px 3px rgba(30,58,95,.05);display:flex;flex-direction:column">
+        <h3 style="margin:0;font-size:14px;text-align:center">🖥 Import z KROS Omegy</h3>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:7px;margin:12px 0 10px">
+          <label class="btn sec wxPill" style="display:inline-block">📦 Skladové karty (txt)<input type="file" id="omegaFile" accept=".txt" style="display:none"></label>
+          <span id="omegaOut" class="muted" style="font-size:12px"></span>
+          <label class="btn sec wxPill" style="display:inline-block">⇄ Pohyby (txt)<input type="file" id="omegaMovesFile" accept=".txt" style="display:none"></label>
+          <span id="omegaMovesOut" class="muted" style="font-size:12px"></span>
+          <label class="btn sec wxPill" style="display:inline-block">👤 Partneri (txt)<input type="file" id="omegaPartnersFile" accept=".txt" style="display:none"></label>
+          <span id="omegaPartnersOut" class="muted" style="font-size:12px"></span>
+        </div>
+        <p class="muted" style="margin:0;font-size:12px">Karty: načítajú sa názov, jednotka, cenníková cena a DPH; karty s rovnakým názvom sa zlúčia. Pohyby: načítajú sa doklady (príjemky/výdajky) priamo z výpisu – položky sa spária s kartami podľa názvu, už importované doklady sa preskočia.</p>
       </div>
-      <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
-        <label class="btn sec" style="display:inline-block">⇄ Pohyby (JSON)<input type="file" id="movesFile" accept=".json,.txt" style="display:none"></label>
-        <span id="movesOut" class="muted" style="font-size:12px"></span>
+      <div style="border:1px solid #d7dce1;border-radius:18px;padding:14px 12px;background:#fafbfd;box-shadow:0 1px 3px rgba(30,58,95,.05);display:flex;flex-direction:column">
+        <h3 style="margin:0;font-size:14px;text-align:center">📥 Import do ${WEXIO_LOGO_SVG(20)} <b>wexio</b></h3>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:7px;margin:12px 0 10px">
+          <label class="btn sec wxPill" style="display:inline-block">📦 Skladové karty (JSON)<input type="file" id="itemsFile" accept=".json" style="display:none"></label>
+          <span id="itemsOut" class="muted" style="font-size:12px"></span>
+          <label class="btn sec wxPill" style="display:inline-block">⇄ Pohyby (JSON)<input type="file" id="movesFile" accept=".json,.txt" style="display:none"></label>
+          <span id="movesOut" class="muted" style="font-size:12px"></span>
+          <label class="btn sec wxPill" style="display:inline-block">👤 Partneri (JSON)<input type="file" id="partnersFile" accept=".json" style="display:none"></label>
+          <span id="partnersOut" class="muted" style="font-size:12px"></span>
+          <label class="btn sec wxPill" style="display:inline-block">🛠️ Služby (JSON)<input type="file" id="transportFile" accept=".json,.txt" style="display:none"></label><!-- v1.30.002 / v1.35.002 -->
+          <span id="transportOut" class="muted" style="font-size:12px"></span>
+          <label class="btn sec wxPill" style="display:inline-block">🧾 Faktúry (JSON)<input type="file" id="faksFile" accept=".json,.txt" style="display:none"></label><!-- v1.36.029: import vystavených (F) a prijatých (FI) faktúr -->
+          <span id="faksOut" class="muted" style="font-size:12px"></span>
+        </div>
+        <p class="muted" style="margin:0;font-size:12px">Import je bezpečný: existujúce záznamy sa zlúčia alebo preskočia, nič sa neprepíše bez potvrdenia. <b>Skladové karty / Partneri (JSON)</b> – doplnia sa len chýbajúce záznamy, existujúce sa aktualizujú. <b>Pohyby (JSON)</b> – doklady sa spária s kartami podľa názvu, rovnaké čísla dokladov sa nepoužijú dvakrát (najprv naimportuj karty).</p>
       </div>
-      <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
-        <label class="btn sec" style="display:inline-block">👤 Partneri (JSON)<input type="file" id="partnersFile" accept=".json" style="display:none"></label>
-        <span id="partnersOut" class="muted" style="font-size:12px"></span>
+      <div style="border:1px solid #d7dce1;border-radius:18px;padding:14px 12px;background:#fafbfd;box-shadow:0 1px 3px rgba(30,58,95,.05);display:flex;flex-direction:column">
+        <h3 style="margin:0;font-size:14px;text-align:center">📤 Export z ${WEXIO_LOGO_SVG(20)} <b>wexio</b></h3>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:7px;margin:12px 0 10px">
+          <button class="btn sec wxPill" id="expItems">📦 Skladové karty (JSON)</button>
+          <button class="btn sec wxPill" id="expDocs">⇄ Pohyby (JSON)</button>
+          <button class="btn sec wxPill" id="expPartners">👤 Partneri (JSON)</button>
+          <button class="btn sec wxPill" id="expTransport">🛠️ Služby (JSON)</button> <!-- v1.30.002 / v1.35.005 -->
+          <button class="btn sec wxPill" id="expFaks">🧾 Faktúry (JSON)</button> <!-- v1.36.029 -->
+        </div>
+        <p class="muted" style="margin:0;font-size:12px">Stiahne sa JSON súbor len s vybranými dátami – vhodné na čiastkovú zálohu alebo presun medzi inštaláciami. Súbory sa dajú naspäť naimportovať v bubline 📥 Import do wexio vyššie.</p>
       </div>
-      <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
-        <label class="btn sec" style="display:inline-block">🛠️ Služby (JSON)<input type="file" id="transportFile" accept=".json,.txt" style="display:none"></label><!-- v1.30.002 / v1.35.002 -->
-        <span id="transportOut" class="muted" style="font-size:12px"></span>
-      </div>
-      <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
-        <label class="btn sec" style="display:inline-block">🧾 Faktúry (JSON)<input type="file" id="faksFile" accept=".json,.txt" style="display:none"></label><!-- v1.3.7: import vystavených (F) a prijatých (FI) faktúr -->
-        <span id="faksOut" class="muted" style="font-size:12px"></span>
-      </div>
-    </div>
-    <p class="muted" style="margin-top:6px;font-size:12px"><b>Skladové karty / Partneri (JSON)</b> – doplnia sa len chýbajúce záznamy, existujúce sa aktualizujú. <b>Pohyby (JSON)</b> – doklady sa spária s kartami podľa názvu, rovnaké čísla dokladov sa nepoužijú dvakrát (najprv naimportuj karty).</p>
-  </div>
-  <div class="card">
-    <h2 style="margin-top:0">📤 Export</h2>
-    <p class="muted">Stiahne sa JSON súbor len s vybranými dátami – vhodné na čiastkovú zálohu alebo presun medzi inštaláciami. Súbory sa dajú naspäť naimportovať v sekcii 📥 Importy vyššie.</p>
-    <div class="row">
-      <button class="btn sec" id="expPartners">👤 Partneri (JSON)</button>
-      <button class="btn sec" id="expDocs">⇄ Pohyby (JSON)</button>
-      <button class="btn sec" id="expItems">📦 Skladové karty (JSON)</button>
-      <button class="btn sec" id="expTransport">🛠️ Služby (JSON)</button> <!-- v1.30.002 / v1.35.005: premenované na Služby -->
-      <button class="btn sec" id="expFaks">🧾 Faktúry (JSON)</button> <!-- v1.3.7 -->
     </div>
   </div>
   <div class="card">
@@ -7143,13 +7236,25 @@ function renderSettings() {
   ${(ses && ses.role === 'company') ? `<div class="card">
     <h2 style="margin-top:0"><svg width="22" height="20.4" viewBox="0 0 800 741.3696" xmlns="http://www.w3.org/2000/svg" role="img" style="vertical-align:-4px;margin-right:8px"><mask id="wxd2a" width="168" height="154" x="12" y="18" maskUnits="userSpaceOnUse"><path fill="#fff" d="M63.09 37c14.626-25.333 51.193-25.334 65.819 0l45.033 78c14.626 25.334-3.657 57.001-32.91 57.001H50.967c-29.253 0-47.536-31.667-32.91-57.001Z"/></mask><g mask="url(#wxd2a)" transform="matrix(4.8140532,0,0,4.8140532,-62.146701,-86.652356)"><path fill="url(#wxd2b)" d="M206.905 172.02h-91.888l-19.015-32.934 45.944-79.578Z"/><path fill="url(#wxd2c)" d="M-14.919 172.006 50.04 59.494v.002L31.032 92.422h38.02L115 172.004l-129.918.001Z"/><path fill="url(#wxd2d)" d="M96.007-20.085 141.954 59.5l-19.011 32.928H31.048Z"/></g><defs><linearGradient id="wxd2b" x1="193.6" x2="103.09" y1="165.6" y2="111.21" gradientUnits="userSpaceOnUse"><stop offset=".09" stop-color="#ffe921"/><stop offset="1" stop-color="#fec700"/></linearGradient><linearGradient id="wxd2c" x1="114.4" x2="15.53" y1="181.61" y2="121.8" gradientUnits="userSpaceOnUse"><stop offset=".15" stop-color="#a9a8ff"/><stop offset=".33" stop-color="#6d97ff"/><stop offset=".48" stop-color="#3186ff"/></linearGradient><linearGradient id="wxd2d" x1="128.88" x2="28.7" y1="37.88" y2="84.64" gradientUnits="userSpaceOnUse"><stop offset=".55" stop-color="#0ebc5f"/><stop offset=".85" stop-color="#78c9ff"/></linearGradient></defs></svg>Záloha na môj Google Disk</h2>
     <p class="muted" style="font-size:12px">Denná záloha dát vašej firmy na <b>váš vlastný Google Disk</b> – priečinok „wexio-zalohy", história 30 dní. Behá automaticky raz denne (okolo 3:00); tu si ju môžete kedykoľvek odskúšať. Pre firmu so zapnutým E2EE je v zálohe zašifrovaný balík – dešifrujete ho rovnakým šifrovacím heslom. Nič nemusíte nastavovať, len pripojiť váš Google účet.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:8px;align-items:stretch"><!-- v1.36.039: dve bubliny vedľa seba -->
+      <div style="border:1px solid #d7dce1;border-radius:18px;padding:14px 12px;background:#fafbfd;box-shadow:0 1px 3px rgba(30,58,95,.05);display:flex;flex-direction:column">
+        <h3 style="margin:0;font-size:14px;text-align:center">🔐 Prihlásenie do Google</h3>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:7px;margin:12px 0 10px">
+          <button class="btn sec wxPill" id="gdcConnectBtn" style="display:none">🔐 Pripojiť môj Google účet</button>
+          <button class="btn sec wxPill" id="gdcDisconnectBtn" style="display:none">⏏ Odpojiť účet</button>
+        </div>
+        <p class="muted" style="margin:0;font-size:12px">Pripojte váš Google účet – na jeho Disk budú smerovať denné zálohy (priečinok „wexio-zalohy"). Účet sa dá kedykoľvek odpojiť.</p>
+      </div>
+      <div style="border:1px solid #d7dce1;border-radius:18px;padding:14px 12px;background:#fafbfd;box-shadow:0 1px 3px rgba(30,58,95,.05);display:flex;flex-direction:column">
+        <h3 style="margin:0;font-size:14px;text-align:center">☁ Záloha na Google Disk</h3>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:7px;margin:12px 0 10px">
+          <button class="btn sec wxPill" id="gdcBackupBtn" style="display:none">☁ Zálohovať teraz (test)</button>
+          <button class="btn sec wxPill" id="gdcRefreshBtn">↻ Obnoviť stav</button>
+        </div>
+        <p class="muted" style="margin:0;font-size:12px">Záloha beží automaticky raz denne (okolo 3:00), história 30 dní. Tu si ju môžete kedykoľvek odskúšať. Pre firmu so zapnutým E2EE je v zálohe zašifrovaný balík – dešifrujete ho rovnakým šifrovacím heslom.</p>
+      </div>
     <div id="gdcStatus" style="font-size:12px;margin:4px 0 8px"><span class="muted">Načítavam…</span></div>
-    <div class="row">
-      <button class="btn sec" id="gdcConnectBtn" style="display:none">🔐 Pripojiť môj Google účet</button>
-      <button class="btn sec" id="gdcDisconnectBtn" style="display:none">⏏ Odpojiť účet</button>
-      <button class="btn sec" id="gdcBackupBtn" style="display:none">☁ Zálohovať teraz (test)</button>
-      <button class="btn sec" id="gdcRefreshBtn">↻ Obnoviť stav</button>
-      <span id="gdcMsg" style="font-size:12px;margin-left:8px"></span>
+    <div id="gdcMsg" style="font-size:12px"></div>
     </div>
     <div id="gdcLog" style="margin-top:10px"></div>
   </div>` : ''}
@@ -7229,6 +7334,21 @@ function renderSettings() {
     </ol>
     <p class="muted" style="font-size:11px;margin:4px 0">Pokiaľ users.json neexistuje, appka beží v pôvodnom jednofirmovom režime bez prihlasovania. Denné zálohy sa ukladajú pre každú firmu zvlášť (data-&lt;id&gt;-RRRR-MM-DD.json). Heslá aj tajný kľúč na podpis tokenov (súbor <code>secret.key</code> v sklad-data, mimo web root) držte v tajnosti.</p>
   </div>` : ''}
+  <div class="card no-print">
+    <h2 style="margin-top:0">🔑 API kľúče</h2>
+    ${(ses && ses.role === 'company' && (ses.plan === 'pro' || ses.plan === 'legend'))
+      ? `<p class="muted">Kľúče umožňujú iným programom pracovať s dátami cez api.php bez prihlásenia – hlavička <b>X-Api-Key</b>. Kľúč je v zozname <b>skrytý pod hviezdičkami</b> – tlačidlom 👁 ho zobrazíš a 📋 skopíruješ kedykoľvek znova. Na serveri je uložený <b>zašifrovaný</b> (AES-256), nie ako čistý text. Limit: ${ses.plan === 'legend' ? 'neobmedzene (Legend)' : 'max 3 kľúče (Pro)'}, max 2000 volaní denne. Pozor: pre firmu so zapnutým E2EE šifrovaním API nie je dostupné.</p>
+    <div id="apiKeyList"><span class="muted">Načítavam…</span></div>
+    <div class="row" style="margin-top:10px;align-items:flex-end">
+      <div class="field"><label>Názov (na čo kľúč slúži)</label><input id="akName" placeholder="napr. Tabuľka skladu"></div>
+      <div class="field"><label>Oprávnenia</label><select id="akScope"><option value="ro">Len čítanie</option><option value="rw">Čítanie + zápis</option></select></div>
+      <button class="btn" id="akCreate">+ Vytvoriť kľúč</button>
+      <button class="btn sec" id="akHelp">📘 Návod</button>
+      <button class="btn sec" id="akShopHelp">🛒 Návod e-shop</button>
+    </div>
+    <p class="muted" style="font-size:12px">Endpointy (vždy s hlavičkou X-Api-Key): <code>GET api.php?fn=api_items</code> (karty + stavy; voliteľné <code>&amp;wh=ID skladu</code>), <code>GET api.php?fn=api_docs</code> (zoznam dokladov), <code>GET api.php?fn=api_doc&amp;id=…</code> (jeden doklad), <code>POST api.php?fn=api_move</code> (vytvorí príjemku/výdajku, len kľúč „čítanie + zápis“; teló: <code>{"type":"P","partner":"…","lines":[{"itemId":"…","qty":5,"price":10}]}</code>).</p>`
+      : '<p class="muted">API kľúče sú dostupné v plánoch <b>Pro</b> a <b>Legend</b>.</p>'}
+  </div>
   <p class="muted" style="text-align:center;margin-top:26px;font-size:12px">
     ©️ 2026 <b>ub.solutio s.r.o.</b> – Skladová evidencia je majetkom spoločnosti ub.solutio s.r.o.<br>
     Všetky práva vyhradené. Neoprávnené kopírovanie alebo šírenie tohto programu je zakázané.<br>
@@ -7253,8 +7373,11 @@ function docLineData(d) {
     const price = effPrice(l); // cena bez DPH po zľave
     const dph = (!vatOn() || l.dph === '') ? null : (Number(l.dph ?? state.dph) || 0); // v1.24.000: neplatiteľ DPH → riadky bez DPH
     const sum = (Number(l.qty)||0) * price;
-    const kn = ((d.type === 'F' || d.type === 'V') && it.kn) ? ' (KN ' + String(it.kn).trim() + ')' : ''; // v1.23.000: na faktúre sa k názvu pripojí kód colného sadzobníka, ak je na karte vyplnený; v1.24.002: aj na dodacom liste
-    return {it, name: (it.name || '(neznáma položka)') + kn, qty: Number(l.qty)||0, price, dph, sum, vat: dph === null ? null : sum*dph/100, weight: (it.isService || !it.weight) ? 0 : (Number(l.qty)||0) * (Number(it.weight)||0)};
+    const kn = ((d.type === 'F' || d.type === 'V') && it.kn) ? ' (KN ' + String(it.kn).trim() + ')' : '';
+    // v1.36.032: ID karty v tlači/PDF (prepínač v Nastaveniach tlače) // v1.36.033: ID má v tlači a PDF vlastný stĺpec, už nie je prefixom názvu
+    // v1.23.000: na faktúre sa k názvu pripojí kód colného sadzobníka, ak je na karte vyplnený; v1.24.002: aj na dodacom liste
+    const code = (state.printItemCodes !== false && it.code) ? String(it.code).trim() : '';
+    return {it, code, name: (it.name || '(neznáma položka)') + kn, qty: Number(l.qty)||0, price, dph, sum, vat: dph === null ? null : sum*dph/100, weight: (it.isService || !it.weight) ? 0 : (Number(l.qty)||0) * (Number(it.weight)||0)};
   });
 }
 // v1.23.000: súhrn DPH na faktúre – základ dane, daň a suma s DPH podľa jednotlivých sadzieb
@@ -7291,6 +7414,9 @@ function docHtml(d) {
       <td>${esc(x.name || x.it.name)}</td>
       <td style="text-align:center">${esc(x.it.unit||'ks')}</td>
       <td style="text-align:right">${fmt(x.qty,2)}</td>
+    ${p.orsr ? `<br>Zapísaná v: ${esc(p.orsr)}` : ''}
+  const showCodes = lineData.some(x => x.code); // v1.36.033: ID vo vlastnom stĺpci (len keď je prepínač zapnutý a karty majú ID)
+      ${showCodes ? `<td style="font-family:ui-monospace,Consolas,monospace;font-size:12px">${esc(x.code||'')}</td>` : ''}
       <td style="text-align:right">${x.weight ? fmt(x.weight,2) : '–'}</td>
       <td style="text-align:right">${fmt(x.price,4)}</td>
       ${vatOn() ? `<td style="text-align:center">${x.dph === null ? '' : x.dph + ' %'}</td>
@@ -7327,10 +7453,10 @@ function docHtml(d) {
         </div>
       </div>
       <table>
-        <tr><th>Položka</th><th>Jed.</th><th style="text-align:right">Množstvo</th><th style="text-align:right">Hmotnosť kg</th><th style="text-align:right">${vatOn() ? 'Cena/MJ bez DPH' : 'Cena/MJ'}</th>${vatOn() ? '<th>DPH</th><th style="text-align:right">Cena/MJ s DPH</th>' : ''}<th style="text-align:right">${vatOn() ? 'Suma bez DPH' : 'Suma'}</th>${vatOn() ? '<th style="text-align:right">DPH</th><th style="text-align:right">Suma s DPH</th>' : ''}</tr>
+        <tr>${showCodes ? '<th>ID</th>' : ''}<th>Položka</th><th>Jed.</th><th style="text-align:right">Množstvo</th><th style="text-align:right">Hmotnosť kg</th><th style="text-align:right">${vatOn() ? 'Cena/MJ bez DPH' : 'Cena/MJ'}</th>${vatOn() ? '<th>DPH</th><th style="text-align:right">Cena/MJ s DPH</th>' : ''}<th style="text-align:right">${vatOn() ? 'Suma bez DPH' : 'Suma'}</th>${vatOn() ? '<th style="text-align:right">DPH</th><th style="text-align:right">Suma s DPH</th>' : ''}</tr>
         ${lines}
         <tr style="background:#eee">
-          <th colspan="2" style="text-align:left">Spolu</th>
+          <th colspan="${showCodes ? 3 : 2}" style="text-align:left">Spolu</th>
           <th style="text-align:right">${fmt(totQty,2)}</th>
           <th style="text-align:right">${totWeight ? fmt(totWeight,2) : ''}</th>
           ${vatOn() ? '<th colspan="3"></th>' : '<th></th>'}
@@ -7356,7 +7482,16 @@ function docHtml(d) {
             ${rows.map(r => `<tr><td>${r.rate === null ? 'bez DPH' : (r.rate + ' %')}</td><td style="text-align:right">${fmt(r.base)} €</td><td style="text-align:right">${fmt(r.vat)} €</td><td style="text-align:right">${fmt(r.total)} €</td></tr>`).join('')}
           </table>
         </div>` : ''}
-        ${state.company.iban ? `<div style="margin-top:8px;font-size:12.5px"><b>Úhrada:</b> prevodom na účet <b>${esc(state.company.iban)}</b>${state.company.bank ? ' (' + esc(state.company.bank) + ')' : ''} · variabilný symbol: <b>${esc(d.vs || d.ref || '')}</b> · splatná do: <b>${dateSk(d.due || '')}</b></div>` : ''}
+        ${(() => { // v1.36.034: typ úhrady na faktúre; pri Prevode aj QR kód na úhradu (SPAYD)
+          const pay = docPayOf(d);
+          const spd = (pay === 'prevod' && state.company.iban) ? spaydStr(d, totWith) : '';
+          const qr = spd ? payQrSvg(spd, 3) : '';
+          const info = (pay === 'prevod' && state.company.iban) ? `prevodom na účet <b>${esc(state.company.iban)}</b>${state.company.bank ? ' (' + esc(state.company.bank) + ')' : ''} · variabilný symbol: <b>${esc(d.vs || d.ref || '')}</b> · splatná do: <b>${dateSk(d.due || '')}</b>` : '';
+          return `<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:8px;font-size:12.5px">
+            <div><b>Spôsob úhrady:</b> ${esc(PAY_LABELS[pay])}${info ? '<br>' + info : ''}</div>
+            ${qr ? `<div style="text-align:center;flex:0 0 auto">${qr}<div style="font-size:10px;color:#555;margin-top:2px">QR platba – naskenuj v aplikácii banky</div></div>` : ''}
+          </div>`;
+        })()}
         ${showRev ? `<div style="margin-top:8px;padding:6px 8px;border:1px solid #c9a227;border-radius:4px;font-size:12px"><b>⚠</b> ${esc(invRevText())}</div>` : ''}`;
       })() : ''}
       ${d.note ? `<div style="margin-top:10px;font-size:12.5px"><b>Poznámka:</b> ${esc(d.note)}</div>` : ''}
@@ -7364,7 +7499,7 @@ function docHtml(d) {
         <div><b>Dodávateľ</b><br>podpis a razítko:</div>
         <div><b>${d.type==='P' ? 'Dodávateľ' : 'Odberateľ'}</b><br>podpis a razítko:</div>
       </div>` : ''}
-      <div class="meta" style="margin-top:10px;font-size:11px;color:#555">Vystavil: ${esc(state.company.contact||'')} &nbsp;·&nbsp; Dátum vystavenia: ${dateSk(todayISO())}</div>
+      <div class="meta" style="margin-top:10px;font-size:11px;color:#555">Vystavil: ${esc(docIssuerOf(d) || state.company.contact || '')}&nbsp;·&nbsp; Dátum vystavenia: ${dateSk(todayISO())}</div>
       ${((d.type === 'V' || d.type === 'P' || d.type === 'C' || d.type === 'F') && docFooterOn()) ? `<div class="docFooter"><div class="wxFootInner">${WEXIO_LOGO_SVG(13)} &nbsp;Vytvorené programom <b>wexio</b> – Skladová evidencia&nbsp;·&nbsp;www.wexio.sk</div></div>` : ''}
       </td></tr></tbody></table>
     </div>`;
@@ -7602,6 +7737,7 @@ async function downloadDocPdf(docId) {
     rows.forEach(r => { p.text(x, yy, r, {size: 11*PX}); yy -= 11*PX*1.4; });
     return yy;
   };
+    if (party.orsr) rows.push('Zapísaná v: ' + party.orsr); // v1.36.035: zápis v ORSR na faktúre/dodacom liste
   const b1 = partyBlock(ML, c, 'Dodávateľ');
   const b2 = partyBlock(MR - 230*PX, cust, d.type === 'P' ? 'Dodávateľ' : 'Odberateľ');
   y = Math.min(b1, b2) - 10.5; // table margin-top 14px
@@ -7609,9 +7745,12 @@ async function downloadDocPdf(docId) {
   const F = 7.5;              // 10px písmo buniek
   const pad = 3;              // padding 4px
   const VO = vatOn(); // v1.24.000: neplatiteľ DPH → tabuľka bez DPH stĺpcov (iba cena a suma)
+  const showCodes = ld.some(x => x.code); // v1.36.033: ID vo vlastnom stĺpci v PDF
   const heads = VO ? ['Položka','Jed.','Množstvo','Hmotnosť kg','Cena/MJ bez DPH','DPH','Cena/MJ s DPH','Suma bez DPH','DPH','Suma s DPH'] : ['Položka','Jed.','Množstvo','Hmotnosť kg','Cena/MJ','Suma'];
   const hAlign = VO ? ['left','left','right','right','right','left','right','right','right','right'] : ['left','left','right','right','right','right'];
   const cAlign = VO ? ['left','center','right','right','right','center','right','right','right','right'] : ['left','center','right','right','right','right'];
+  if (showCodes) { heads.unshift('ID'); hAlign.unshift('left'); cAlign.unshift('left'); } // v1.36.033
+  const o = showCodes ? 1 : 0; // posun indexov stĺpcov po vložení ID
   const natW = heads.map(h => pdfTextW(h, F, true) + 2*pad + 2);
   let nameW = CW - natW.slice(1).reduce((a,b)=>a+b, 0);
   if (nameW < 90) nameW = 90;
@@ -7635,15 +7774,16 @@ async function downloadDocPdf(docId) {
   };
   drawHead();
   ld.forEach(x => {
-    let lines = pdfWrap(x.name || x.it.name, W[0] - 2*pad - 2, F); // v1.23.000: názov + prípadny KN kód
+    let lines = pdfWrap(x.name || x.it.name, W[o] - 2*pad - 2, F); // v1.23.000: názov + prípadny KN kód; v1.36.033: názov až za stĺpcom ID
     if (lines.length > 2) { lines = lines.slice(0, 2); lines[1] = lines[1].slice(0, 28) + '…'; }
     const rh = 13.5 + (lines.length - 1) * 9;
     if (y - rh < 60) { p.newPage(); y = 800; drawHead(); }
-    lines.forEach((t,i) => p.text(xs[0] + pad, y - 9.5 - i*9, t, {size: F}));
-    const cells = VO ? ['', x.it.unit || 'ks', fmt(x.qty,2), x.weight ? fmt(x.weight,2) : '', fmt(x.price,4),
+    if (showCodes) p.text(xs[0] + pad, y - 9.5, x.code || '', {size: F}); // v1.36.033: stĺpec ID
+    lines.forEach((t,i) => p.text(xs[o] + pad, y - 9.5 - i*9, t, {size: F}));
+    const cells = (showCodes ? [x.code || ''] : []).concat(VO ? ['', x.it.unit || 'ks', fmt(x.qty,2), x.weight ? fmt(x.weight,2) : '', fmt(x.price,4),
       x.dph === null ? '' : x.dph + ' %', x.dph === null ? '' : fmt(x.price*(1+x.dph/100),4),
       fmt(x.sum), x.vat === null ? '' : fmt(x.vat), x.vat === null ? '' : fmt(x.sum + x.vat)]
-      : ['', x.it.unit || 'ks', fmt(x.qty,2), x.weight ? fmt(x.weight,2) : '', fmt(x.price,4), fmt(x.sum)];
+      : ['', x.it.unit || 'ks', fmt(x.qty,2), x.weight ? fmt(x.weight,2) : '', fmt(x.price,4), fmt(x.sum)]); // v1.36.033: bunka ID navyše
     cells.forEach((t,i) => {
       if (!t) return;
       const ax = cAlign[i] === 'right' ? xs[i+1] - pad : cAlign[i] === 'center' ? (xs[i]+xs[i+1])/2 : xs[i] + pad;
@@ -7656,13 +7796,13 @@ async function downloadDocPdf(docId) {
   if (y < 110) { p.newPage(); y = 800; }
   const rhT = 13.5;
   p.rect(ML, y - rhT, CW, rhT, 0.933);
-  p.text(xs[0] + pad, y - 9.5, 'Spolu', {size: F, bold: true});
-  p.text(xs[2] - pad, y - 9.5, fmt(totQty,2), {size: F, bold: true, align: 'right'});
-  p.text(xs[3] - pad, y - 9.5, totWeight ? fmt(totWeight,2) : '', {size: F, bold: true, align: 'right'});
-  p.text(xs[VO ? 7 : 5] - pad, y - 9.5, fmt(totSum) + ' €', {size: F, bold: true, align: 'right'});
+  p.text(xs[o] + pad, y - 9.5, 'Spolu', {size: F, bold: true}); // v1.36.033: indexy posunuté o stĺpec ID
+  p.text(xs[2 + o] - pad, y - 9.5, fmt(totQty,2), {size: F, bold: true, align: 'right'});
+  p.text(xs[3 + o] - pad, y - 9.5, totWeight ? fmt(totWeight,2) : '', {size: F, bold: true, align: 'right'});
+  p.text(xs[(VO ? 7 : 5) + o] - pad, y - 9.5, fmt(totSum) + ' €', {size: F, bold: true, align: 'right'});
   if (VO) {
-    p.text(xs[8] - pad, y - 9.5, hasVat ? fmt(totVat) + ' €' : '', {size: F, bold: true, align: 'right'});
-    p.text(xs[9] - pad, y - 9.5, fmt(totWith) + ' €', {size: F, bold: true, align: 'right'});
+    p.text(xs[8 + o] - pad, y - 9.5, hasVat ? fmt(totVat) + ' €' : '', {size: F, bold: true, align: 'right'});
+    p.text(xs[9 + o] - pad, y - 9.5, fmt(totWith) + ' €', {size: F, bold: true, align: 'right'});
   }
   drawGrid(y, rhT);
   y -= rhT + 8;
@@ -7707,8 +7847,23 @@ async function downloadDocPdf(docId) {
       });
       y -= 6;
     }
-    if (state.company.iban) {
-      for (const ln of pdfWrap('Úhrada: prevodom na účet ' + state.company.iban + ' · variabilný symbol: ' + (d.vs || d.ref || '') + ' · splatná do: ' + dateSk(d.due || ''), CW, 12*PX)) { p.text(ML, y, ln, {size: 12*PX}); y -= 14; }
+    const pay = docPayOf(d); // v1.36.034: typ úhrady
+    if (y < 170) { p.newPage(); y = 800; }
+    p.text(ML, y, 'Spôsob úhrady: ' + PAY_LABELS[pay], {size: 12*PX, bold: true});
+    y -= 15;
+    if (pay === 'prevod' && state.company.iban) {
+      const spd2 = spaydStr(d, totWith);
+      let qrObj = null, qrSz = 0;
+      if (spd2 && typeof qrcode === 'function') { try { const q2 = qrcode(0, 'M'); q2.addData(spd2, 'Byte'); q2.make(); const qn = q2.getModuleCount(), qc = 2, qp = 4; qrSz = qn*qc + qp*2; qrObj = {q2, qn, qc, qp}; } catch(e2) {} }
+      const txtW = qrObj ? Math.max(200, CW - qrSz - 24) : CW;
+      const yTop = y;
+      for (const ln of pdfWrap('Úhrada: prevodom na účet ' + state.company.iban + ' · variabilný symbol: ' + (d.vs || d.ref || '') + ' · splatná do: ' + dateSk(d.due || ''), txtW, 12*PX)) { p.text(ML, y, ln, {size: 12*PX}); y -= 14; }
+      if (qrObj) { // v1.36.034: QR kód platby vpravo od úhrady
+        const qx = MR - qrSz, qTop = yTop + 2;
+        p.rect(qx - 5, qTop - qrSz - 5, qrSz + 10, qrSz + 10, 1);
+        for (let r = 0; r < qrObj.qn; r++) for (let c2 = 0; c2 < qrObj.qn; c2++) { if (qrObj.q2.isDark(r, c2)) p.rect(qx + qrObj.qp + c2*qrObj.qc, qTop - qrSz + qrObj.qp + (qrObj.qn - 1 - r)*qrObj.qc, qrObj.qc, qrObj.qc, 0); }
+        y = Math.min(y, qTop - qrSz - 10);
+      }
       y -= 4;
     }
     if (showRev) {
@@ -7741,7 +7896,7 @@ async function downloadDocPdf(docId) {
     y -= 24 + 10*PX;
   } else y -= 10;
   // pätička (meta)
-  p.text(ML, y - 12, 'Vystavil: ' + (state.company.contact || '') + '   ·   Dátum vystavenia: ' + dateSk(todayISO()), {size: 11*PX, gray: 0.33});
+  p.text(ML, y - 12, 'Vystavil: ' + (docIssuerOf(d) || state.company.contact || '') + '   ·   Dátum vystavenia: ' + dateSk(todayISO()), {size: 11*PX, gray: 0.33}); // v1.36.036: vystavovateľ dokladu
   if ((d.type === 'V' || d.type === 'P' || d.type === 'C' || d.type === 'F') && docFooterOn()) pdfWexioFooter(p, ML, MR); // v1.35.024 (desktop v1.3.4): päta výdajky/príjemky/CP/faktúry – LEN na poslednej strane, s logom, bez linky
   const fname = (title + ' ' + (d.ref || '').trim()).replace(/[\\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').trim() + '.pdf';
   const blob = new Blob([p.build()], {type: 'application/pdf'});
@@ -8575,14 +8730,15 @@ function openItemPicker(idx) {
         <td>${esc(i.name)}${i.isService ? ' <span style="background:#e3f2fd;border:1px solid #90caf9;border-radius:3px;padding:0 5px;font-size:10px;white-space:nowrap">🛠 služba</span>' : ''}${(whPlanOk() && whList().length > 1) ? ` <span class="muted" style="font-size:10px;white-space:nowrap" title="Sklad">🏢 ${esc(whName(whOf(i)))}</span>` : ''}</td><td>${esc(i.unit||'ks')}</td>
         <td><b>${fmt(s.qty,2)}</b></td>
         <td>${i.isService ? '–' : fmt(s.avgPrice,4)}</td><td>${i.isService ? '–' : fmt(s.lastPrice,4)}</td>
+        <td style="font-family:ui-monospace,Consolas,monospace;font-weight:700;color:#5a6b7e">${esc(i.code||'')}</td>
         <td><b>${fmt(saleVat,4)}</b></td>
         <td><button class="btn sec" data-pick-edit="${i.id}" title="Upraviť cenu">✎</button>
         <button class="btn sec" data-pick-moves="${i.id}" title="Pohyby na karte">⇄</button></td>
       </tr>`;
     }).join('');
     document.getElementById('pickerTable').innerHTML = `<table>
-      <tr><th>Položka</th><th>Jed.</th><th>Množstvo</th><th>Priemerná nákupná</th><th>Posledná nákupná</th>${vatOn() ? '<th>Cenník s DPH</th>' : '<th>Cenník</th>'}<th>Akcie</th></tr>
-      ${rows || '<tr><td colspan="7" class="muted" style="text-align:center">Žiadna položka nenájdená.</td></tr>'}
+      <tr><th>ID</th><th>Položka</th><th>Jed.</th><th>Množstvo</th><th>Priemerná nákupná</th><th>Posledná nákupná</th>${vatOn() ? '<th>Cenník s DPH</th>' : '<th>Cenník</th>'}<th>Akcie</th></tr>
+      ${rows || '<tr><td colspan="8" class="muted" style="text-align:center">Žiadna položka nenájdená.</td></tr>'}
     </table>`;
     ov.querySelectorAll('[data-pick-edit]').forEach(b => b.onclick = (e) => { e.stopPropagation(); openPickerEdit(b.dataset.pickEdit); });
     ov.querySelectorAll('[data-pick-moves]').forEach(b => b.onclick = (e) => { e.stopPropagation(); showItemMoves(b.dataset.pickMoves); });
@@ -8701,7 +8857,7 @@ function openPartnerDocs(pid) {
     draftNote = String(d.note||'');
     draftPartner = String(d.partner||''); // v1.28.002
     draftDeliv = d.deliv || ''; draftDue = d.due || ''; draftVs = d.vs || ''; draftPaid = !!d.paid; draftPaidDate = d.paidDate || ''; // v1.23.000: polia faktúry
-    draftFixCost = Number(d.fixCost) || 0; // v1.35.006: fixný náklad faktúry
+    draftFixCost = Number(d.fixCost) || 0; draftPay = docPayOf(d); draftIssuer = String(d.issuer || ''); // v1.35.006: fixný náklad; v1.36.034: typ úhrady; v1.36.036: vystavovateľ
     currentTab = 'pohyby'; render(); window.scrollTo(0,0);
   });
 }
@@ -9219,7 +9375,7 @@ function cpToVydajka(id) { // v1.21.000: vytvorí koncept výdajky z cenovej pon
   });
   draftNote = src.note || '';
   draftPartner = src.partner || ''; // v1.28.002: preber odberateľa z cenovej ponuky
-  draftDeliv = ''; draftDue = ''; draftVs = ''; draftPaid = false; draftPaidDate = ''; draftInvRev = null; draftInvRevTouched = false; draftFixCost = 0; // všeobecné polia pre iný typ dokladu (v1.24.000: aj reset poznámky PDP)
+  draftDeliv = ''; draftDue = ''; draftVs = ''; draftPaid = false; draftPaidDate = ''; draftInvRev = null; draftInvRevTouched = false; draftFixCost = 0; draftPay = ''; draftIssuer = ''; // všeobecné polia pre iný typ dokladu (v1.24.000: aj reset poznámky PDP; v1.36.034: typ úhrady; v1.36.036: vystavovateľ)
   docModalOpen = true; render();
 }
 function prijemkaZFaktury(id) { // v1.31.000: vytvorí príjemku na sklad z prijatej faktúry (FI) – naskladní tovar
@@ -9256,6 +9412,8 @@ function fakturaZVydajky(id) { // v1.23.000: vytvorí koncept faktúry z výdajk
   draftInvRev = null; draftInvRevTouched = false; draftFixCost = 0; // v1.24.000: poznámka PDP = auto (zaškrtne sa, keď riadok s 0 %)
   draftNote = (src.ref ? 'Dodací list č. ' + src.ref : '') + (src.note ? (src.ref ? '; ' : '') + src.note : ''); // odkaz na výdajku pomôže aj Doklado pri vyťažení
   draftPartner = src.partner || ''; // v1.28.002: faktúra z výdajky -> rovnaký odberateľ
+  draftPay = defPay(); // v1.36.034: nová faktúra z výdajky -> predvolený typ úhrady
+  draftIssuer = ''; // v1.36.036: vystavovateľ = predvolený
   docModalOpen = true; render();
 }
 function vydajkaZFaktury(id) { // v1.32.002: vytvorí výdajku k vystavenej faktúre (napr. keď bola automatická výdajka vymazaná)
@@ -9278,14 +9436,14 @@ function newFakturaPrijata() { // v1.31.000: nova prijata faktura (zavazok, iba 
   if (!cpXlsxOk()) { alert('Faktur\u00e1cia je dostupn\u00e1 iba v pl\u00e1ne Legend.'); return; }
   draftType = 'FI'; editingDocId = null;
   resetDraftLines(10);
-  draftNote = ''; draftPartner = ''; draftDeliv = todayISO(); draftDue = addDaysISO(todayISO(), 14); draftVs = ''; draftPaid = false; draftPaidDate = ''; draftInvRev = null; draftInvRevTouched = false; draftFixCost = 0;
+  draftNote = ''; draftPartner = ''; draftDeliv = todayISO(); draftDue = addDaysISO(todayISO(), 14); draftVs = ''; draftPaid = false; draftPaidDate = ''; draftPay = defPay(); draftIssuer = ''; draftInvRev = null; draftInvRevTouched = false; draftFixCost = 0; // v1.36.034: typ úhrady; v1.36.036: vystavovateľ = predvolený
   currentTab = 'pohyby'; docModalOpen = true; render();
 }
 function newFaktura() { // v1.23.000: nová prázdna faktúra (iba Legend)
   if (!cpXlsxOk()) { alert('Fakturácia je dostupná iba v pláne Legend.'); return; }
   draftType = 'F'; editingDocId = null;
   resetDraftLines(10);
-  draftNote = ''; draftPartner = ''; draftDeliv = todayISO(); draftDue = addDaysISO(todayISO(), 14); draftVs = ''; draftPaid = false; draftPaidDate = ''; draftInvRev = null; draftInvRevTouched = false; draftFixCost = 0; // v1.24.000: poznámka PDP = auto
+  draftNote = ''; draftPartner = ''; draftDeliv = todayISO(); draftDue = addDaysISO(todayISO(), 14); draftVs = ''; draftPaid = false; draftPaidDate = ''; draftPay = defPay(); draftIssuer = ''; draftInvRev = null; draftInvRevTouched = false; draftFixCost = 0; // v1.24.000: poznámka PDP = auto; v1.36.034: typ úhrady; v1.36.036: vystavovateľ = predvolený
   currentTab = 'pohyby'; // formulár dokladu sa vykresľuje v sekcii Pohyby; po uložení sa appka vráti do Fakturácie
   docModalOpen = true; render();
 }
@@ -9797,6 +9955,11 @@ function bindEvents() {
   };
   const docVsEl = $('#docVs');
   if (docVsEl) docVsEl.oninput = () => { draftVs = docVsEl.value; };
+  const docPayEl = $('#docPay'); // v1.36.034: typ úhrady prežíva prekreslenie formulára (ako VS)
+  if (docPayEl) docPayEl.onchange = () => { draftPay = docPayEl.value; };
+  const docIssuerEl = $('#docIssuer'); // v1.36.036: vystavovateľ prežíva prekreslenie formulára
+  if (docIssuerEl) docIssuerEl.onchange = () => { draftIssuer = docIssuerEl.value; };
+
   const docFixEl = $('#docFixCost'); // v1.35.006: fixný náklad faktúry
   if (docFixEl) docFixEl.oninput = () => { draftFixCost = parseFloat(String(docFixEl.value).replace(',', '.')) || 0; updateTotals(); };
   const fakPaidEl = $('#fakPaid');
@@ -10293,6 +10456,7 @@ function buildCalcMenu() {
       const pdEl = $('#fakPaid');
       doc.paid = !!(pdEl && pdEl.checked);
       doc.paidDate = doc.paid ? (($('#fakPaidDate') && $('#fakPaidDate').value) || todayISO()) : null;
+      if (doc.type === 'F') doc.pay = ($('#docPay') && PAY_TYPES.includes($('#docPay').value)) ? $('#docPay').value : defPay(); // v1.36.034: typ úhrady faktúry
       const irEl = $('#fakInvRev'); // v1.24.000: poznámka o prenose daňovej povinnosti (checkbox na faktúre; auto = riadok s 0 %)
       doc.invRev = (doc.type === 'F') ? (!vatOn() ? false : (irEl ? irEl.checked : draftHasZeroVat())) : false; // v1.31.000
       const oldF = wasEdit ? state.docs.find(x=>x.id===editingDocId) : null; // v1.27.000: prepojenie na výdajku sa pri úprave factor zachová
@@ -10302,6 +10466,7 @@ function buildCalcMenu() {
     if (doc.type === 'FI' && !String(doc.ref||'').trim()) { alert('Zadajte \u010d\u00edslo fakt\u00fary od dod\u00e1vate\u013ea.'); return; } // v1.31.000: prijata faktura musi mat cislo
     if (editingDocId) {
       const i = state.docs.findIndex(d=>d.id===editingDocId);
+    if (doc.type !== 'FI') doc.issuer = docIssuerOf({issuer: ($('#docIssuer') && $('#docIssuer').value) || draftIssuer}); // v1.36.036: kto doklad vystavil
       state.docs[i] = doc;
     } else {
       state.docs.push(doc); stockDirty();
@@ -10320,7 +10485,11 @@ function buildCalcMenu() {
     }
     if (!wasEdit && doc.type === 'F' && draftFromDoc) { // faktúra z výdajky (🧾 v Pohyboch): len sa prepoja, nová výdajka NEvzniká
       const src = state.docs.find(x => x.id === draftFromDoc);
-      if (src && src.type === 'V') { doc.docV = src.id; src.docFak = doc.id; fakPairInfo = ' (prepojené s výdajkou ' + (src.ref || '') + ')'; }
+    if (doc.type === 'F' && wasEdit && doc.docV) { // v1.36.037: faktúra vytvorená z výdajky – obnoví sa poznámka „Vyfaktúrované faktúrou č. X" (číslo faktúry sa mohlo zmeniť)
+      const pair2 = state.docs.find(x => x.id === doc.docV && x.autoFak !== 1 && x.docFak === doc.id);
+      if (pair2) pair2.note = addFakNote(pair2.note, doc.ref);
+    }
+      if (src && src.type === 'V') { doc.docV = src.id; src.docFak = doc.id; src.note = addFakNote(src.note, doc.ref); fakPairInfo = ' (prepojené s výdajkou ' + (src.ref || '') + ')'; } // v1.36.037: na výdajku sa do poznámky zapíše, že bola vyfaktúrovaná
     }
     if (!wasEdit && doc.type === 'F' && !draftFromDoc) { // nová faktúra bez výdajky → automaticky sa vytvorí výdajka, ktorá odpočíta zo skladu
       const vDoc = { id: uid(), type: 'V', date: doc.date, time: doc.time, ref: autoRef('V'), partner: doc.partner, note: 'Automaticky vytvorené k faktúre č. ' + doc.ref, wh: doc.wh, car: !!doc.car, eur: !!doc.eur, lines: doc.lines.map(l => ({...l})), docFak: doc.id, autoFak: 1 };
@@ -10354,11 +10523,37 @@ function buildCalcMenu() {
       vatPayer: $('#coVat').checked,
       phone: $('#coPhone').value.trim(),
       email: $('#coEmail').value.trim(),
-      iban: $('#coIban').value.trim()
+      iban: $('#coIban').value.trim(),
+      orsr: $('#coOrsr') ? $('#coOrsr').value.trim() : '' // v1.36.035: zápis v ORSR
     });
     saveState();
   };
   if (coSave) coSave.onclick = () => { readCompanyFromForm(); render(); };
+  // v1.36.036: vystavovatelia dokladov (Nastavenia → Údaje o firme)
+  const coIssuerAdd = $('#coIssuerAdd');
+  if (coIssuerAdd) coIssuerAdd.onclick = () => {
+    const inp = $('#coIssuerNew'); const nm = ((inp && inp.value) || '').trim();
+    if (!nm) { alert('Zadajte meno vystavovateľa.'); return; }
+    if (!Array.isArray(state.company.issuers)) state.company.issuers = [];
+    if (state.company.issuers.some(x => String(x).toLowerCase() === nm.toLowerCase())) { alert('Tento vystavovateľ už je v zozname.'); return; }
+    state.company.issuers.push(nm);
+    if (!state.company.defIssuer) state.company.defIssuer = nm;
+    skladAudit('👤 Vystavovateľ pridaný: ' + nm);
+    saveState(); render();
+  };
+  document.querySelectorAll('[data-issuer-del]').forEach(b => b.onclick = () => {
+    const nm = b.dataset.issuerDel;
+    state.company.issuers = (state.company.issuers || []).filter(x => x !== nm);
+    if (state.company.defIssuer === nm) state.company.defIssuer = state.company.issuers[0] || '';
+    skladAudit('👤 Vystavovateľ odstránený: ' + nm);
+    saveState(); render();
+  });
+  const coDefIssuer = $('#coDefIssuer');
+  if (coDefIssuer) coDefIssuer.onchange = () => {
+    state.company.defIssuer = coDefIssuer.value;
+    skladAudit('👤 Predvolený vystavovateľ: ' + coDefIssuer.value);
+    saveState(); render();
+  };
   if (typeof window.wxAfterSettings === 'function') window.wxAfterSettings(); // v1.3.0 desktop: karta Heslo na firmu
   const dopravaOnChk = $('#dopravaOnChk'); // v1.30.000 / v1.35.002: zapnutie sekcie Služby
   if (dopravaOnChk) dopravaOnChk.onchange = () => {
@@ -10370,16 +10565,14 @@ function buildCalcMenu() {
   renderSluzbaTypySettings(); // v1.35.002: typy služieb v Nastaveniach
   const slTypAdd = $('#sluzbaTypAdd'); // v1.35.002: pridanie typu služby
   if (slTypAdd) slTypAdd.onclick = () => {
-    const name = String(($('#sluzbaTypName') && $('#sluzbaTypName').value) || '').trim();
-    const emoji = String(($('#sluzbaTypEmoji') && $('#sluzbaTypEmoji').value) || '').trim() || '🔧';
+    const name = String(($('#sluzbaTypName') && $('#sluzbaTypName').value) || '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F1E6}-\u{1F1FF}\u{FE0F}\u{2190}-\u{21FF}]/gu, '').replace(/\s+/g, ' ').trim(); // v1.36.041: emoji sa nedajú zadať
     const parts = String(($('#sluzbaTypColor') && $('#sluzbaTypColor').value) || '#eef1f6|#5a6672').split('|');
     if (!name) { alert('Zadaj názov typu.'); return; }
     if ((state.sluzbaTypy || []).some(y => y.name === name)) { alert('Typ s týmto názvom už existuje.'); return; }
     if (!Array.isArray(state.sluzbaTypy)) state.sluzbaTypy = [];
-    state.sluzbaTypy.push({name, emoji, bg: parts[0], fg: parts[1]});
-    skladAudit('🛠️ Typ služby pridaný: ' + emoji + ' ' + name);
+    state.sluzbaTypy.push({name, bg: parts[0], fg: parts[1]});
+    skladAudit('Typ služby pridaný: ' + name);
     if ($('#sluzbaTypName')) $('#sluzbaTypName').value = '';
-    if ($('#sluzbaTypEmoji')) $('#sluzbaTypEmoji').value = '';
     saveState(); renderSluzbaTypySettings(); render();
   };
   // v1.35.002: filtre sekcie Služby
@@ -10395,11 +10588,18 @@ function buildCalcMenu() {
     if (n) { n.focus(); n.value = sluzbaFilter.text; n.setSelectionRange(n.value.length, n.value.length); }
   };
   // auto-ukladanie: každá zmena poľa sa uloží hneď (aj bez kliknutia na Uložiť)
-  ['coName','coStreet','coCity','coZip','coCountry','coIco','coDic','coIcdph','coPhone','coEmail','coIban','coVat'].forEach(id => {
+  ['coName','coStreet','coCity','coZip','coCountry','coIco','coDic','coIcdph','coPhone','coEmail','coIban','coOrsr','coVat'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('change', () => readCompanyFromForm());
   });
   // viac skladov (v1.13.000) – správa skladov v Nastaveniach
+  const whDefaultViewSel = $('#whDefaultViewSel'); // v1.36.031
+  if (whDefaultViewSel) whDefaultViewSel.onchange = () => {
+    state.whDefaultView = whDefaultViewSel.value === 'all' ? 'all' : whDefaultViewSel.value;
+    whFilter = state.whDefaultView; // zmena sa prejaví aj hneď
+    skladAudit('🏢 Predvolený sklad na zobrazenie: ' + (state.whDefaultView === 'all' ? 'všetky' : whName(state.whDefaultView)));
+    saveState(); render();
+  };
   const whAddBtn = $('#whAddBtn');
   if (whAddBtn) whAddBtn.onclick = () => {
     const inp = $('#whNewName'); const nm = (inp && inp.value || '').trim();
@@ -10430,6 +10630,22 @@ function buildCalcMenu() {
   // nastavenia tlače (v1.13.000) – päta výdajky vypnuteľná pre Legend
   const printFooterSave = $('#printFooterSave');
   if (printFooterSave) printFooterSave.onclick = () => {
+  // v1.36.032: prepínač ID kariet v tlači dokladov
+  const printItemCodesSave = $('#printItemCodesSave');
+  if (printItemCodesSave) printItemCodesSave.onclick = () => {
+    const chk = $('#printItemCodesChk'); if (!chk) return;
+    state.printItemCodes = chk.checked;
+    skladAudit('🖨 Nastavenia tlače: ID skladových kariet v tlači dokladov ' + (chk.checked ? 'zapnuté' : 'vypnuté'));
+    saveState(); render();
+  };
+  // v1.36.034: predvolený spôsob platby (Nastavenia → Fakturácia)
+  const defPaySave = $('#defPaySave');
+  if (defPaySave) defPaySave.onclick = () => {
+    const selp = $('#defPaySel'); if (!selp) return;
+    state.defPay = PAY_TYPES.includes(selp.value) ? selp.value : 'prevod';
+    skladAudit('🧾 Fakturácia: predvolený spôsob platby = ' + PAY_LABELS[state.defPay]);
+    saveState(); render();
+  };
     const chk = $('#printFooterChk'); if (!chk) return;
     state.printFooter = chk.checked;
     skladAudit('🖨 Nastavenia tlače: päta výdajky ' + (chk.checked ? 'zapnutá' : 'vypnutá'));
@@ -10663,7 +10879,7 @@ function buildCalcMenu() {
     draftNote = String(d.note||'');
     draftPartner = String(d.partner||''); // v1.28.002
     draftDeliv = d.deliv || ''; draftDue = d.due || ''; draftVs = d.vs || ''; draftPaid = !!d.paid; draftPaidDate = d.paidDate || ''; // v1.23.000: polia faktúry
-    draftFixCost = Number(d.fixCost) || 0; // v1.35.006: fixný náklad faktúry
+    draftFixCost = Number(d.fixCost) || 0; draftPay = docPayOf(d); draftIssuer = String(d.issuer || ''); // v1.35.006: fixný náklad; v1.36.034: typ úhrady; v1.36.036: vystavovateľ
     draftInvRev = (d.invRev === undefined || d.invRev === null) ? null : !!d.invRev; draftInvRevTouched = d.invRev !== undefined; // v1.24.000: uložená voľba poznámky PDP (staršie faktúry = auto podľa 0 %)
     if ((d.type === 'F' || d.type === 'FI') && currentTab === 'fakturacia') currentTab = 'pohyby'; // v1.3.7 BUGFIX (z webu v1.36.030): formulár sa vykreslí v Pohyboch aj pre PRIJATÚ faktúru (doteraz sa otvoril len pre vystavenú F) // formulár faktúry sa vykresľuje v Pohyboch; po uložení sa appka vráti do Fakturácie
     render(); window.scrollTo(0,0);
@@ -10693,7 +10909,8 @@ function buildCalcMenu() {
       }
     }
     if (d.docFak && !extra) { // v1.27.000: výdajka prepojená s faktúrou – upozornenie pred košom
-      const f = state.docs.find(x=>x.id===d.docFak);
+
+        v.note = stripFakNote(v.note); // v1.36.037: poznámka „Vyfaktúrované faktúrou č. X" sa z výdajky odstráni      const f = state.docs.find(x=>x.id===d.docFak);
       const fTxt = f ? (f.ref ? 'č. ' + f.ref : 'bez čísla') : '(faktúra už je v koši)';
       if (d.autoFak === 1) {
         if (!confirm('Táto výdajka bola automaticky vytvorená k faktúre ' + fTxt + '.\n\nNaozaj ju presunúť do koša? Sklad sa prepočíta (tovar sa pripočíta späť), faktúra zostane.')) return;
