@@ -36,7 +36,7 @@ document.head.appendChild(st2);
 // Na prihlasovacej obrazovke (výber firmy) sa hore v karte VŽDY zobrazí pruh: či je verzia aplikácie aktuálna alebo treba aktualizovať.
 // Nad aplikáciou sa pri novej verzii zobrazí aj plávajúci pruh s odkazom na stiahnutie (odskrtnutie sa zapamätá).
 (function () {
-  var VER = '1.3.6'; // desktop verzia – pri každom vydaní aktualizovať (rovnako ako package.json)
+  var VER = '1.3.7'; // desktop verzia – pri každom vydaní aktualizovať (rovnako ako package.json)
   var REPO = 'ubsolutio/wexio-desktop';
   var LS_AT = 'wxUpdateCheckAt', LS_DISM = 'wxUpdateDismissed', LS_INFO = 'wxUpdateInfo';
   window.wxVerStr = VER;
@@ -2581,7 +2581,7 @@ var qrcode = function() {
 // ====== Dátový model ======
 // state = { dph: 23, items: [{id, name, unit, salePrice}], docs: [{id, type:'P'|'V', date, partner, ref, lines:[{itemId, qty, price}]}] }
 // Sklad: qty a vážená priemerná nákupná cena sa počíta z dokladov (príjemky pridávajú, výdajky odoberajú).
-const APP_VERSION = 'v1.35.028'; // v1.35.028 (desktop): Súhrn DPH – vstupná DPH (prijaté FI), výstupná DPH (vystavené F), rozdiel; desktop v1.3.6 //  v1.35.027 (desktop): Štatistiky prenesené z webu v1.36.024–027 – graf fakturácie (prijaté/vystavené/hrubý zisk z FIFO+fixCost), zložený graf tržieb služieb podľa typu, marža %, súhrn DPH po mesiacoch, tržby vs. minulý rok -> 3-ročné porovnanie, partneri vedľa seba //  v1.35.025 (desktop v1.3.4): názov súboru pri uložení z tlače = typ dokladu + číslo (printWithTitle/document.title), aj výkazy //  v1.35.024 (desktop v1.3.4): PÄTY DOKLADOV – päta výdajky/príjemky/CP/faktúry v tlači aj PDF LEN raz, na konci POSLEDNEJ strany, čo najnižšie, bez čiary nad pätou; výkaz služieb a ostatné výkazy úplne bez päty; PDF päta bez linky; prihlasovacia obrazovka – pruh so stavom verzie aplikácie (aktuálna/novšia k stiahnutiu) // v1.35.023: doklady – presná simulácia stránkovania po riadkoch (v022 počítala obsah ako jeden blok arealita bola o ~200 px dlhšia kvôli zlomom riadkov); ak sa päta po obsahu na poslednú stranu nezmestí, čistá strana sa vyplní a päta skončí DOLE (nie v strede) // v1.35.022: vydajka/prijemka/CP/faktura – pata v tlaci dole na KAZDEJ strane: obsah v tabulke .docWrap, pata v tfoot.docFoot (rovnaky mechanizmus ako vykaz); na poslednej strane ju dole pritlaci merana vypln. Stare absolutne .docFooter (v021) nefungovalo pri viacstranovych dokladoch // v1.35.021: výkaz – päta na poslednej strane nižšie (rezerva 20 px namiesto 40); výdajka/príjemka/CP/faktúra – päta v tlači pripnutá na spodok listu (absolútne v .doc s min-height 277 mm) // v1.35.020: výkaz služieb – odsunutie päty bez artefaktov: väčšia bezpečnostná rezerva (40 px), malá výplň sa nevkladá, výplňový riadok bez borderov a pozadia (zmizne čierna čiara pod pätou a prázdna tretia strana) // v1.35.019: výkaz služieb – appka si pred tlačou vypočíta chýbajúce miesto na strane a odsunie pätu na spodok listu; PDF tlačidlo odstránené // v1.35.018: výkaz služieb – nové tlačidlo „Uložiť PDF“: päta zaručene úplne dole na každej strane; podpisu vrátený pôvodný priestor // v1.35.017: výkaz služieb – poznámka a podpis presunuté do tabuľky, tfoot päta tak je na poslednej strane POD podpisom // v1.35.016: HOTFIX – nedefinovaná foot_html v tfoot páte spadla tlač výkazu; obsah päty inline // v1.35.015: výkaz služieb – päta na KAŽDEJ strane cez opakujúci sa tfoot (fixed päta sa v novom Chromium už neopakuje) // v1.35.012: Služby – vymazanie označených; v1.35.011: qty na 4 des. miesta
+const APP_VERSION = 'v1.35.029'; // v1.35.029 (desktop v1.3.7): Import/Export faktúr (JSON) – 🧾 Faktúry (JSON) v Importoch aj Exporte (vystavené F + prijaté FI, párovanie kariet podľa názvu, dedupe, auto-založenie chýbajúcich kariet), prenesené z webu v1.36.029; BUGFIX z webu v1.36.030 – úprava PRIJATEJ faktúry vo Fakturácii otvorí formulár (doteraz sa pre type F prepínalo do Pohybov, pre FI nie) //  v1.35.028 (desktop): Súhrn DPH – vstupná DPH (prijaté FI), výstupná DPH (vystavené F), rozdiel; desktop v1.3.6 //  v1.35.027 (desktop): Štatistiky prenesené z webu v1.36.024–027 – graf fakturácie (prijaté/vystavené/hrubý zisk z FIFO+fixCost), zložený graf tržieb služieb podľa typu, marža %, súhrn DPH po mesiacoch, tržby vs. minulý rok -> 3-ročné porovnanie, partneri vedľa seba //  v1.35.025 (desktop v1.3.4): názov súboru pri uložení z tlače = typ dokladu + číslo (printWithTitle/document.title), aj výkazy //  v1.35.024 (desktop v1.3.4): PÄTY DOKLADOV – päta výdajky/príjemky/CP/faktúry v tlači aj PDF LEN raz, na konci POSLEDNEJ strany, čo najnižšie, bez čiary nad pätou; výkaz služieb a ostatné výkazy úplne bez päty; PDF päta bez linky; prihlasovacia obrazovka – pruh so stavom verzie aplikácie (aktuálna/novšia k stiahnutiu) // v1.35.023: doklady – presná simulácia stránkovania po riadkoch (v022 počítala obsah ako jeden blok arealita bola o ~200 px dlhšia kvôli zlomom riadkov); ak sa päta po obsahu na poslednú stranu nezmestí, čistá strana sa vyplní a päta skončí DOLE (nie v strede) // v1.35.022: vydajka/prijemka/CP/faktura – pata v tlaci dole na KAZDEJ strane: obsah v tabulke .docWrap, pata v tfoot.docFoot (rovnaky mechanizmus ako vykaz); na poslednej strane ju dole pritlaci merana vypln. Stare absolutne .docFooter (v021) nefungovalo pri viacstranovych dokladoch // v1.35.021: výkaz – päta na poslednej strane nižšie (rezerva 20 px namiesto 40); výdajka/príjemka/CP/faktúra – päta v tlači pripnutá na spodok listu (absolútne v .doc s min-height 277 mm) // v1.35.020: výkaz služieb – odsunutie päty bez artefaktov: väčšia bezpečnostná rezerva (40 px), malá výplň sa nevkladá, výplňový riadok bez borderov a pozadia (zmizne čierna čiara pod pätou a prázdna tretia strana) // v1.35.019: výkaz služieb – appka si pred tlačou vypočíta chýbajúce miesto na strane a odsunie pätu na spodok listu; PDF tlačidlo odstránené // v1.35.018: výkaz služieb – nové tlačidlo „Uložiť PDF“: päta zaručene úplne dole na každej strane; podpisu vrátený pôvodný priestor // v1.35.017: výkaz služieb – poznámka a podpis presunuté do tabuľky, tfoot päta tak je na poslednej strane POD podpisom // v1.35.016: HOTFIX – nedefinovaná foot_html v tfoot páte spadla tlač výkazu; obsah päty inline // v1.35.015: výkaz služieb – päta na KAŽDEJ strane cez opakujúci sa tfoot (fixed päta sa v novom Chromium už neopakuje) // v1.35.012: Služby – vymazanie označených; v1.35.011: qty na 4 des. miesta
 try { var _avEl = document.getElementById('appVersion'); if (_avEl) _avEl.textContent = APP_VERSION; } catch (e) {} // v1.35.009: verzia v hlavičke sa vždy zobrazí podľa APP_VERSION // v1 = rok 2026; druhý pár = funkčné zmeny; tretí = opravy chýb // v1 = rok 2026; druhý pár = funkčné zmeny; tretí = opravy chýb
 let state = { dph: 23, dphRates: [0,5,10,19,20,23], items: [], docs: [], partners: [], company: {}, companyLogo: '', trash: {items: [], docs: [], partners: []}, alertMargin: 20, closedYears: [], dopravaOn: false, transport: [], sluzbaTypy: [] }; // v1.35.002: typy služieb
 // zoznam sadzieb DPH (ide pridať/odobrať v Nastaveniach – ak sa sadzba v minulosti/zákone zmení)
@@ -2720,7 +2720,7 @@ const I18N = {
   'Záloha na môj Google Disk':'Backup to my Google Drive','🔐 Pripojiť môj Google účet':'🔐 Connect my Google account',
   '⏏ Odpojiť účet':'⏏ Disconnect account','☁ Zálohovať teraz (test)':'☁ Back up now (test)','↻ Obnoviť stav':'↻ Refresh status',
   'Prihlásenie cez Google':'Google sign-in','⏏ Odpojiť Google účet':'⏏ Disconnect Google account',
-  '💾 Denná záloha data.json na NAS':'💾 Daily data.json backup on NAS','📤 Export':'📤 Export','📥 Importy':'📥 Imports','📥 Importovať z Excelu':'📥 Import from Excel',
+  '💾 Denná záloha data.json na NAS':'💾 Daily data.json backup on NAS','📤 Export':'📤 Export','📥 Importy':'📥 Imports','🧾 Faktúry (JSON)':'🧾 Invoices (JSON)','📥 Importovať z Excelu':'📥 Import from Excel',
   '🔌 Spojenie a inštalácia na Synology DS223J':'🔌 Connection & installation on Synology DS223J',
   '🔌 Spojenie, inštalácia a NAS (vidí iba admin)':'🔌 Connection, installation & NAS (admin only)',
   '🏢 Údaje firmy (dodávateľ na dodacom liste)':'🏢 Company details (supplier on delivery note)',
@@ -7104,6 +7104,10 @@ function renderSettings() {
         <label class="btn sec" style="display:inline-block">🛠️ Služby (JSON)<input type="file" id="transportFile" accept=".json,.txt" style="display:none"></label><!-- v1.30.002 / v1.35.002 -->
         <span id="transportOut" class="muted" style="font-size:12px"></span>
       </div>
+      <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
+        <label class="btn sec" style="display:inline-block">🧾 Faktúry (JSON)<input type="file" id="faksFile" accept=".json,.txt" style="display:none"></label><!-- v1.3.7: import vystavených (F) a prijatých (FI) faktúr -->
+        <span id="faksOut" class="muted" style="font-size:12px"></span>
+      </div>
     </div>
     <p class="muted" style="margin-top:6px;font-size:12px"><b>Skladové karty / Partneri (JSON)</b> – doplnia sa len chýbajúce záznamy, existujúce sa aktualizujú. <b>Pohyby (JSON)</b> – doklady sa spária s kartami podľa názvu, rovnaké čísla dokladov sa nepoužijú dvakrát (najprv naimportuj karty).</p>
   </div>
@@ -7115,6 +7119,7 @@ function renderSettings() {
       <button class="btn sec" id="expDocs">⇄ Pohyby (JSON)</button>
       <button class="btn sec" id="expItems">📦 Skladové karty (JSON)</button>
       <button class="btn sec" id="expTransport">🛠️ Služby (JSON)</button> <!-- v1.30.002 / v1.35.005: premenované na Služby -->
+      <button class="btn sec" id="expFaks">🧾 Faktúry (JSON)</button> <!-- v1.3.7 -->
     </div>
   </div>
   <div class="card">
@@ -8054,6 +8059,7 @@ function exportPartialJson(kind) {
   else if (kind === 'docs') downloadJsonFile('pohyby-' + stamp + '.json', {type: 'pohyby', exportovane: stamp, data: state.docs});
   else if (kind === 'items') downloadJsonFile('skladove-karty-' + stamp + '.json', {type: 'karty', exportovane: stamp, data: state.items});
   else if (kind === 'transport') downloadJsonFile('sluzby-' + stamp + '.json', {type: 'doprava', exportovane: stamp, data: state.transport}); // v1.30.002 / v1.35.002: presun služieb medzi inštaláciami
+  else if (kind === 'faks') downloadJsonFile('faktury-' + stamp + '.json', {type: 'faktury', exportovane: stamp, data: state.docs.filter(d => d.type === 'F' || d.type === 'FI')}); // v1.3.7: vystavené + prijaté faktúry
 }
 // ====== Import skladových kariet a partnerov (JSON zo sekcie Export) ======
 const parseJsonList = (text, outSel, what) => {
@@ -8161,6 +8167,57 @@ async function importTransportJson(text) { // v1.30.002: import jázd dopravy zo
   if (added && !state.dopravaOn) { state.dopravaOn = true; skladAudit('🛠️ Sekcia Služby zapnutá (import služieb)'); } // v1.30.002 / v1.35.002: keď služby prídu importom, sekcia sa sama zobrazí
   saveState(); render();
   out.textContent = '✓ Hotovo: pridaných ' + added + ' nových služieb, preskočených ' + dup + ' (rovnaké id).';
+}
+async function importFaksJson(text) { // v1.3.7 (z webu v1.36.029): import vystavených (F) a prijatých (FI) faktúr z JSON – súbor z Exportu alebo vlastný; karty sa párujú podľa názvu, chýbajúce sa založia
+  const arr = parseJsonList(text, '#faksOut', 'faktúr');
+  if (!arr) return;
+  const out = $('#faksOut');
+  const norm = s2 => String(s2||'').trim().toLowerCase().replace(/\s+/g,' ');
+  const byName = new Map(state.items.map(i => [norm(i.name), i.id]));
+  const existKeys = new Set(state.docs.filter(d => d.type === 'F' || d.type === 'FI').map(d => String(d.ref||'').trim() + '|' + (d.date||'') + '|' + norm(d.partner) + '|' + (d.type||''))); // dedupe: číslo + dátum + partner + typ
+  let added = 0, dup = 0, createdCards = 0, bad = 0;
+  const news = [];
+  const newItems = [];
+  for (const f of arr) {
+    if (!f || !f.date) { bad++; continue; }
+    const type = f.type === 'FI' ? 'FI' : 'F';
+    const date = String(f.date).trim();
+    const ref = String(f.ref||f.vs||'').trim() || autoRef(type);
+    const partner = String(f.partner||'').replace(/\s+/g,' ').trim();
+    const key = ref + '|' + date + '|' + norm(partner) + '|' + type;
+    if (existKeys.has(key)) { dup++; continue; }
+    const lines = [];
+    for (const l of (f.lines||[])) {
+      const name = String(l.name||l.item||'').trim();
+      if (!name) continue;
+      let id = byName.get(norm(name));
+      if (!id) { // chýbajúca karta sa založí (ako pri pohyboch)
+        const it = {id: uid(), name, unit: l.unit || 'ks', salePrice: 0, dph: (l.dph !== undefined && l.dph !== '') ? (Number(l.dph)||0) : state.dph};
+        state.items.push(it); newItems.push(it); byName.set(norm(name), it.id); id = it.id; createdCards++;
+      }
+      lines.push({itemId: id, qty: Math.abs(Number(l.qty)||1), price: Math.abs(Number(l.price)||0), dph: (l.dph !== undefined && l.dph !== '') ? (Number(l.dph)||0) : state.dph});
+    }
+    if (!lines.length) { bad++; continue; }
+    const pm = partnerByName(partner);
+    const nd = {id: uid(), type, date, time: String(f.time||''), ref, partner: pm ? pm.name : partner, note: String(f.note||''), fixCost: Math.abs(Number(f.fixCost)||0), wh: null, car: false, eur: false, lines};
+    if (type === 'F') { nd.deliv = String(f.deliv||date); nd.due = String(f.due||''); nd.vs = ref; }
+    else { nd.vs = String(f.vs||''); } // v1.31.001: prijatá faktúra má vlastné číslo dodávateľa
+    nd.paid = !!f.paid; nd.paidDate = f.paidDate || null; nd.invRev = !!f.invRev;
+    existKeys.add(key);
+    state.docs.push(nd); news.push(nd); added++;
+  }
+  if (!added && !dup) { out.textContent = '✗ V súbore sa nenašli žiadne použiteľné faktúry (chýba dátum alebo riadky).' + (bad ? ' (' + bad + ' preskočených.)' : ''); return; }
+  if (!confirm('Import faktúr?\n\nPridaných faktúr: ' + added + '\nPreskočených (už existujú): ' + dup +
+      (createdCards ? '\n\nPozor: ' + createdCards + ' položkám chýbala skladová karta – tieto karty sa automaticky založia.' : '') +
+      '\n\nPozor: rovnaký súbor nenačítavaj dvakrát (preskočia sa len faktúry s rovnakým číslom+dátumom+partnerom).')) {
+    // zrušené: novo pridané odstránime
+    state.docs = state.docs.filter(d => !news.includes(d));
+    state.items = state.items.filter(i => !newItems.includes(i));
+    out.textContent = 'Import zrušený.'; return;
+  }
+  skladAudit('🧾 Import faktúr: pridaných ' + added + ', preskočených ' + dup);
+  saveState(); render();
+  out.innerHTML = '✓ Hotovo: pridaných ' + added + ' faktúr, preskočených ' + dup + ' (už existujú).' + (createdCards ? '<br>✚ Automaticky založených ' + createdCards + ' nových skladových kariet.' : '');
 }
 // ====== Pohyby jednej položky (modál) ======
 function showItemMoves(itemId) {
@@ -10608,7 +10665,7 @@ function buildCalcMenu() {
     draftDeliv = d.deliv || ''; draftDue = d.due || ''; draftVs = d.vs || ''; draftPaid = !!d.paid; draftPaidDate = d.paidDate || ''; // v1.23.000: polia faktúry
     draftFixCost = Number(d.fixCost) || 0; // v1.35.006: fixný náklad faktúry
     draftInvRev = (d.invRev === undefined || d.invRev === null) ? null : !!d.invRev; draftInvRevTouched = d.invRev !== undefined; // v1.24.000: uložená voľba poznámky PDP (staršie faktúry = auto podľa 0 %)
-    if (d.type === 'F' && currentTab === 'fakturacia') currentTab = 'pohyby'; // formulár faktúry sa vykresľuje v Pohyboch; po uložení sa appka vráti do Fakturácie
+    if ((d.type === 'F' || d.type === 'FI') && currentTab === 'fakturacia') currentTab = 'pohyby'; // v1.3.7 BUGFIX (z webu v1.36.030): formulár sa vykreslí v Pohyboch aj pre PRIJATÚ faktúru (doteraz sa otvoril len pre vystavenú F) // formulár faktúry sa vykresľuje v Pohyboch; po uložení sa appka vráti do Fakturácie
     render(); window.scrollTo(0,0);
   };
   document.querySelectorAll('[data-edit-doc]').forEach(b => b.onclick = () => openDocEdit(b.dataset.editDoc));
@@ -10697,6 +10754,10 @@ function buildCalcMenu() {
   if (expTransport) expTransport.onclick = () => exportPartialJson('transport');
   const transportFile = $('#transportFile'); // v1.30.002
   if (transportFile) transportFile.onchange = async (e) => { const f = e.target.files[0]; if (f) importTransportJson(await f.text()); };
+  const expFaks = $('#expFaks'); // v1.3.7
+  if (expFaks) expFaks.onclick = () => exportPartialJson('faks');
+  const faksFile = $('#faksFile'); // v1.3.7
+  if (faksFile) faksFile.onchange = async (e) => { const f = e.target.files[0]; if (f) importFaksJson(await f.text()); };
   const expPartners = $('#expPartners');
   if (expPartners) expPartners.onclick = () => exportPartialJson('partners');
   const expDocs = $('#expDocs');
