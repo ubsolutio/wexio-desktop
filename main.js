@@ -166,6 +166,20 @@ async function printViaPdf(wc) {
   } catch (e) {}
 }
 
+// v1.4.6: Tlačiť = NATÍVNY tlačový dialóg (wc.print) priamo z náhľadu – ako kedysi.
+// Dôvod zmeny: printViaPdf otváral PDF v predvolenej apke pre .pdf; ak je to prehliadač
+// (Edge/Chrome), používateľ vidí len PDF v browseri bez náhľadu tlače a nič sa netlačí.
+// Päta (tfoot.docFoot) sa zopakuje na KAŽDEJ strane aj pri wc.print – rovnaký Chromium
+// pipeline ako printToPDF (toto platí od v1.2.1, kde pätu kreslí tfoot namiesto position:fixed).
+// Fallback: ak wc.print hodí chybu (napr. bez tlačiarne/zrušené), otvorí PDF ako predtým.
+async function printNative(wc) {
+  try {
+    await wc.print({ silent: false, printBackground: true });
+  } catch (e) {
+    printViaPdf(wc);
+  }
+}
+
 // v1.1.0: Electron workaround – po natívnom dialógu (alert/confirm, napr. pri ukladaní
 // alebo konflikte) niekedy prestane pole prijímať klávesy, kým sa aplikácia nereštartuje.
 // Po zavretí dialógu vrátime fokus na pôvodne aktívny prvok a nútením blur+focus
@@ -233,7 +247,7 @@ function createWindow() {
 ipcMain.on('wexio-print', (e, html) => { showPrintPreview(html); });
 ipcMain.on('wexio-preview', (e, action) => {
   const wc = e.sender;
-  if (action === 'print') { printViaPdf(wc); } /* v1.1.6 rev.4: tlač cez PDF – päta na každej strane */
+  if (action === 'print') { printNative(wc); } /* v1.4.6: natívny tlačový dialóg; v1.1.6 rev.4 bolo tlač cez PDF – päta na každej strane zostáva (tfoot) */
   else if (action === 'pdf') { savePdf(wc); }
   else if (action === 'close') { const w = BrowserWindow.fromWebContents(wc); if (w) w.close(); }
 });
