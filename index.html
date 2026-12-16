@@ -2590,9 +2590,9 @@ var qrcode = function() {
 // ====== Dátový model ======
 // state = { dph: 23, items: [{id, name, unit, salePrice}], docs: [{id, type:'P'|'V', date, partner, ref, lines:[{itemId, qty, price}]}] }
 // Sklad: qty a vážená priemerná nákupná cena sa počíta z dokladov (príjemky pridávajú, výdajky odoberajú).
-const APP_VERSION = 'v1.36.049'; // v1.36.049 (desktop v1.4.3): SLUŽBY – hromadné označenie/vymazanie rešpektuje FILTER (nová funkcia sluzbaListFiltered; „označiť všetko“ začiarkne len viditeľné, vymazanie/označenie zasahuje len označené a viditeľné) // v1.36.048 (desktop v1.4.2): 🔍 PICKER SKLADOVÝCH KARIET – stĺpce ID, Položka a Jed. zarovnané NAĽAVO (rovnaký fix ako web v1.36.048: dovtedy zdedili globálne pravidlo th,td{text-align:right}; číselné stĺpce zostávajú vpravo) // v1.36.044 (desktop v1.4.1): NASTAVENIA ZOSKÚPRENÉ PODĽA WEBU – renderSettings nahradený verziou z webu v1.36.042: blok Predvolený spôsob platby presunutý z karty Fakturácia na začiatok karty DPH/Upozornenia (ako na webe), poznámka o fakturácii vrátená pod text PDP v karte Fakturácia, checkbox päty výdajky v Nastaveniach tlače presunutý na správne miesto (za ID skladových kariet), riadok Predvolený sklad v karte Sklady zarovnaný ako na webe; desktop karta 🔒 Heslo na firmu zachovaná na pôvodnom mieste (za Údajmi firmy) // v1.36.043 (desktop v1.4.0): HOTFIX – TLAČ DOKLADOV: po kliknutí na 🖨 sa nič nestalo (ReferenceError v docHtml – definícia showCodes aj riadok Zapísaná v (ORSR) boli omylom vložené vnútri šablóny riadkov tabuľky); docHtml nahradený verziou z webu, orsr riadok vrátený do firmBlock (dodávateľ), odskomentované stockDirty() pri duplikovaní dokladu // v1.36.042: v1.36.042 (desktop v1.3.9): HOTFIX – Nastavenia → 🏢 Údaje o firme: oprava rozsypaného layoutu z v1.3.8 (pole Zapísaná v (ORSR) bolo omylom vnútri riadku s logom a blok loga sa zmotal s riadkom Vystavovatelia dokladov); poradie riadkov karty je teraz presne ako na webe: Telefón/E-mail/IBAN/ORSR/Platiteľ DPH/Uložiť → Vystavovatelia + Predvolený vystavovateľ → riadok s logom (Vybrať obrázok + Odstrániť logo + náhľad) → muted text // v1.36.041: v1.36.041 (desktop v1.3.8): prenesené všetky zmeny webu v1.36.031–v1.36.041 do desktop verzie: ID skladových kariet (4-písmenové kódy, zoraditeľný stĺpec, ID v tlači aj PDF ako vlastný stĺpec, prepínač v Nastaveniach tlače), Predvolený sklad na zobrazenie po prihlásení, pole Zapísaná v ORSR, vystavovateľ dokladu, typ úhrady + QR kód na faktúre, poznámka Vyfaktúrované faktúrou č., Importy a Export ako tri bubliny, importné pill tlačidlá ako modré exportné, karta API kľúče na spodku nastavení, sekcia Služby v Nastaveniach úplne bez emoji // v1.35.029 (desktop v1.3.7): v1.35.029 (desktop v1.3.7): Import/Export faktúr (JSON) – 🧾 Faktúry (JSON) v Importoch aj Exporte (vystavené F + prijaté FI, párovanie kariet podľa názvu, dedupe, auto-založenie chýbajúcich kariet), prenesené z webu v1.36.029; BUGFIX z webu v1.36.030 – úprava PRIJATEJ faktúry vo Fakturácii otvorí formulár (doteraz sa pre type F prepínalo do Pohybov, pre FI nie) //  v1.35.028 (desktop): Súhrn DPH – vstupná DPH (prijaté FI), výstupná DPH (vystavené F), rozdiel; desktop v1.3.6 //  v1.35.027 (desktop): Štatistiky prenesené z webu v1.36.024–027 – graf fakturácie (prijaté/vystavené/hrubý zisk z FIFO+fixCost), zložený graf tržieb služieb podľa typu, marža %, súhrn DPH po mesiacoch, tržby vs. minulý rok -> 3-ročné porovnanie, partneri vedľa seba //  v1.35.025 (desktop v1.3.4): názov súboru pri uložení z tlače = typ dokladu + číslo (printWithTitle/document.title), aj výkazy //  v1.35.024 (desktop v1.3.4): PÄTY DOKLADOV – päta výdajky/príjemky/CP/faktúry v tlači aj PDF LEN raz, na konci POSLEDNEJ strany, čo najnižšie, bez čiary nad pätou; výkaz služieb a ostatné výkazy úplne bez päty; PDF päta bez linky; prihlasovacia obrazovka – pruh so stavom verzie aplikácie (aktuálna/novšia k stiahnutiu) // v1.35.023: doklady – presná simulácia stránkovania po riadkoch (v022 počítala obsah ako jeden blok arealita bola o ~200 px dlhšia kvôli zlomom riadkov); ak sa päta po obsahu na poslednú stranu nezmestí, čistá strana sa vyplní a päta skončí DOLE (nie v strede) // v1.35.022: vydajka/prijemka/CP/faktura – pata v tlaci dole na KAZDEJ strane: obsah v tabulke .docWrap, pata v tfoot.docFoot (rovnaky mechanizmus ako vykaz); na poslednej strane ju dole pritlaci merana vypln. Stare absolutne .docFooter (v021) nefungovalo pri viacstranovych dokladoch // v1.35.021: výkaz – päta na poslednej strane nižšie (rezerva 20 px namiesto 40); výdajka/príjemka/CP/faktúra – päta v tlači pripnutá na spodok listu (absolútne v .doc s min-height 277 mm) // v1.35.020: výkaz služieb – odsunutie päty bez artefaktov: väčšia bezpečnostná rezerva (40 px), malá výplň sa nevkladá, výplňový riadok bez borderov a pozadia (zmizne čierna čiara pod pätou a prázdna tretia strana) // v1.35.019: výkaz služieb – appka si pred tlačou vypočíta chýbajúce miesto na strane a odsunie pätu na spodok listu; PDF tlačidlo odstránené // v1.35.018: výkaz služieb – nové tlačidlo „Uložiť PDF“: päta zaručene úplne dole na každej strane; podpisu vrátený pôvodný priestor // v1.35.017: výkaz služieb – poznámka a podpis presunuté do tabuľky, tfoot päta tak je na poslednej strane POD podpisom // v1.35.016: HOTFIX – nedefinovaná foot_html v tfoot páte spadla tlač výkazu; obsah päty inline // v1.35.015: výkaz služieb – päta na KAŽDEJ strane cez opakujúci sa tfoot (fixed päta sa v novom Chromium už neopakuje) // v1.35.012: Služby – vymazanie označených; v1.35.011: qty na 4 des. miesta
+const APP_VERSION = 'v1.36.051'; // v1.36.051 (desktop v1.4.4): SLUŽBY – KÔŠ: vymazaná služba (jednotlivo 🗑 aj hromadne „Vymazať označené“) sa presúva DO KOŠA (nová sekcia 🛠️ Služby v koši s checkboxmi – ↩ Obnoviť označené / ✕ Zmazať označené / Vyprázdniť / obnova aj vymazanie po jednom); FILTER JE VŽDY ROZHODUJÚCI: označené môžu byť len VIDITEĽNÉ (vyfiltrované) služby – zmena filtra automaticky odznačí nepatriace riadky; FIX PREPÍNAČA ROKOV: „Všetky roky“ konečne zobrazí všetky roky (dovtedy sa prázdny rok pri každom prekreslení prepísal na aktuálny rok) // v1.36.049 (desktop v1.4.3): SLUŽBY – hromadné označenie/vymazanie rešpektuje FILTER (nová funkcia sluzbaListFiltered; „označiť všetko“ začiarkne len viditeľné, vymazanie/označenie zasahuje len označené a viditeľné) // v1.36.048 (desktop v1.4.2): 🔍 PICKER SKLADOVÝCH KARIET – stĺpce ID, Položka a Jed. zarovnané NAĽAVO (rovnaký fix ako web v1.36.048: dovtedy zdedili globálne pravidlo th,td{text-align:right}; číselné stĺpce zostávajú vpravo) // v1.36.044 (desktop v1.4.1): NASTAVENIA ZOSKÚPRENÉ PODĽA WEBU – renderSettings nahradený verziou z webu v1.36.042: blok Predvolený spôsob platby presunutý z karty Fakturácia na začiatok karty DPH/Upozornenia (ako na webe), poznámka o fakturácii vrátená pod text PDP v karte Fakturácia, checkbox päty výdajky v Nastaveniach tlače presunutý na správne miesto (za ID skladových kariet), riadok Predvolený sklad v karte Sklady zarovnaný ako na webe; desktop karta 🔒 Heslo na firmu zachovaná na pôvodnom mieste (za Údajmi firmy) // v1.36.043 (desktop v1.4.0): HOTFIX – TLAČ DOKLADOV: po kliknutí na 🖨 sa nič nestalo (ReferenceError v docHtml – definícia showCodes aj riadok Zapísaná v (ORSR) boli omylom vložené vnútri šablóny riadkov tabuľky); docHtml nahradený verziou z webu, orsr riadok vrátený do firmBlock (dodávateľ), odskomentované stockDirty() pri duplikovaní dokladu // v1.36.042: v1.36.042 (desktop v1.3.9): HOTFIX – Nastavenia → 🏢 Údaje o firme: oprava rozsypaného layoutu z v1.3.8 (pole Zapísaná v (ORSR) bolo omylom vnútri riadku s logom a blok loga sa zmotal s riadkom Vystavovatelia dokladov); poradie riadkov karty je teraz presne ako na webe: Telefón/E-mail/IBAN/ORSR/Platiteľ DPH/Uložiť → Vystavovatelia + Predvolený vystavovateľ → riadok s logom (Vybrať obrázok + Odstrániť logo + náhľad) → muted text // v1.36.041: v1.36.041 (desktop v1.3.8): prenesené všetky zmeny webu v1.36.031–v1.36.041 do desktop verzie: ID skladových kariet (4-písmenové kódy, zoraditeľný stĺpec, ID v tlači aj PDF ako vlastný stĺpec, prepínač v Nastaveniach tlače), Predvolený sklad na zobrazenie po prihlásení, pole Zapísaná v ORSR, vystavovateľ dokladu, typ úhrady + QR kód na faktúre, poznámka Vyfaktúrované faktúrou č., Importy a Export ako tri bubliny, importné pill tlačidlá ako modré exportné, karta API kľúče na spodku nastavení, sekcia Služby v Nastaveniach úplne bez emoji // v1.35.029 (desktop v1.3.7): v1.35.029 (desktop v1.3.7): Import/Export faktúr (JSON) – 🧾 Faktúry (JSON) v Importoch aj Exporte (vystavené F + prijaté FI, párovanie kariet podľa názvu, dedupe, auto-založenie chýbajúcich kariet), prenesené z webu v1.36.029; BUGFIX z webu v1.36.030 – úprava PRIJATEJ faktúry vo Fakturácii otvorí formulár (doteraz sa pre type F prepínalo do Pohybov, pre FI nie) //  v1.35.028 (desktop): Súhrn DPH – vstupná DPH (prijaté FI), výstupná DPH (vystavené F), rozdiel; desktop v1.3.6 //  v1.35.027 (desktop): Štatistiky prenesené z webu v1.36.024–027 – graf fakturácie (prijaté/vystavené/hrubý zisk z FIFO+fixCost), zložený graf tržieb služieb podľa typu, marža %, súhrn DPH po mesiacoch, tržby vs. minulý rok -> 3-ročné porovnanie, partneri vedľa seba //  v1.35.025 (desktop v1.3.4): názov súboru pri uložení z tlače = typ dokladu + číslo (printWithTitle/document.title), aj výkazy //  v1.35.024 (desktop v1.3.4): PÄTY DOKLADOV – päta výdajky/príjemky/CP/faktúry v tlači aj PDF LEN raz, na konci POSLEDNEJ strany, čo najnižšie, bez čiary nad pätou; výkaz služieb a ostatné výkazy úplne bez päty; PDF päta bez linky; prihlasovacia obrazovka – pruh so stavom verzie aplikácie (aktuálna/novšia k stiahnutiu) // v1.35.023: doklady – presná simulácia stránkovania po riadkoch (v022 počítala obsah ako jeden blok arealita bola o ~200 px dlhšia kvôli zlomom riadkov); ak sa päta po obsahu na poslednú stranu nezmestí, čistá strana sa vyplní a päta skončí DOLE (nie v strede) // v1.35.022: vydajka/prijemka/CP/faktura – pata v tlaci dole na KAZDEJ strane: obsah v tabulke .docWrap, pata v tfoot.docFoot (rovnaky mechanizmus ako vykaz); na poslednej strane ju dole pritlaci merana vypln. Stare absolutne .docFooter (v021) nefungovalo pri viacstranovych dokladoch // v1.35.021: výkaz – päta na poslednej strane nižšie (rezerva 20 px namiesto 40); výdajka/príjemka/CP/faktúra – päta v tlači pripnutá na spodok listu (absolútne v .doc s min-height 277 mm) // v1.35.020: výkaz služieb – odsunutie päty bez artefaktov: väčšia bezpečnostná rezerva (40 px), malá výplň sa nevkladá, výplňový riadok bez borderov a pozadia (zmizne čierna čiara pod pätou a prázdna tretia strana) // v1.35.019: výkaz služieb – appka si pred tlačou vypočíta chýbajúce miesto na strane a odsunie pätu na spodok listu; PDF tlačidlo odstránené // v1.35.018: výkaz služieb – nové tlačidlo „Uložiť PDF“: päta zaručene úplne dole na každej strane; podpisu vrátený pôvodný priestor // v1.35.017: výkaz služieb – poznámka a podpis presunuté do tabuľky, tfoot päta tak je na poslednej strane POD podpisom // v1.35.016: HOTFIX – nedefinovaná foot_html v tfoot páte spadla tlač výkazu; obsah päty inline // v1.35.015: výkaz služieb – päta na KAŽDEJ strane cez opakujúci sa tfoot (fixed päta sa v novom Chromium už neopakuje) // v1.35.012: Služby – vymazanie označených; v1.35.011: qty na 4 des. miesta
 try { var _avEl = document.getElementById('appVersion'); if (_avEl) _avEl.textContent = APP_VERSION; } catch (e) {} // v1.35.009: verzia v hlavičke sa vždy zobrazí podľa APP_VERSION // v1 = rok 2026; druhý pár = funkčné zmeny; tretí = opravy chýb // v1 = rok 2026; druhý pár = funkčné zmeny; tretí = opravy chýb
-let state = { dph: 23, dphRates: [0,5,10,19,20,23], items: [], docs: [], partners: [], company: {}, companyLogo: '', trash: {items: [], docs: [], partners: []}, alertMargin: 20, closedYears: [], dopravaOn: false, transport: [], sluzbaTypy: [] }; // v1.35.002: typy služieb
+let state = { dph: 23, dphRates: [0,5,10,19,20,23], items: [], docs: [], partners: [], company: {}, companyLogo: '', trash: {items: [], docs: [], partners: [], transport: []}, alertMargin: 20, closedYears: [], dopravaOn: false, transport: [], sluzbaTypy: [] }; // v1.35.002: typy služieb; v1.36.051: kôš pre služby
 // zoznam sadzieb DPH (ide pridať/odobrať v Nastaveniach – ak sa sadzba v minulosti/zákone zmení)
 const dphRatesList = () => (Array.isArray(state.dphRates) && state.dphRates.length ? state.dphRates.filter(r => typeof r === 'number' && r >= 0 && r <= 100) : [0,5,10,19,20,23]);
 const dphRateOptions = (sel) => dphRatesList().map(r => `<option value="${r}" ${Number(sel)===r?'selected':''}>${r} %</option>`).join('');
@@ -2906,9 +2906,10 @@ async function loadState() {
           skladLogout(true); return;
         }
         // {"error": "No data file found"} = server funguje, len ešte nie sú dáta
-        state = Object.assign({dph:23, dphRates:[0,5,10,19,20,23], items:[], docs:[], partners:[], trash:{items:[],docs:[],partners:[]}, alertMargin:20, closedYears:[]}, ('items' in j || 'docs' in j || 'dph' in j) ? j : {});
-        if (!state.trash || !Array.isArray(state.trash.items) || !Array.isArray(state.trash.docs)) state.trash = {items: [], docs: [], partners: []};
+        state = Object.assign({dph:23, dphRates:[0,5,10,19,20,23], items:[], docs:[], partners:[], trash:{items:[],docs:[],partners:[],transport:[]}, alertMargin:20, closedYears:[]}, ('items' in j || 'docs' in j || 'dph' in j) ? j : {});
+        if (!state.trash || !Array.isArray(state.trash.items) || !Array.isArray(state.trash.docs)) state.trash = {items: [], docs: [], partners: [], transport: []};
         if (!Array.isArray(state.trash.partners)) state.trash.partners = [];
+        if (!Array.isArray(state.trash.transport)) state.trash.transport = [];
         if (!Array.isArray(state.partners)) state.partners = [];
         if (!state.company || typeof state.company !== 'object') state.company = {};
         if (typeof state.companyLogo !== 'string') state.companyLogo = '';
@@ -2939,8 +2940,9 @@ async function loadState() {
   if (responseOk && !window.__apiDiag) window.__apiDiag = 'api.php odpovedal, ale obsah nie je platný JSON (asi sa PHP nevykonáva a server poslal zdrojový kód alebo chybovú stránku).';
   // fallback: lokálny režim
   const saved = localStorage.getItem('skladState');
-  if (saved) { try { state = Object.assign({dph:23, dphRates:[0,5,10,19,20,23], items:[], docs:[], partners:[], trash:{items:[],docs:[],partners:[]}, alertMargin:20, closedYears:[]}, JSON.parse(saved)); } catch(e){} }
+  if (saved) { try { state = Object.assign({dph:23, dphRates:[0,5,10,19,20,23], items:[], docs:[], partners:[], trash:{items:[],docs:[],partners:[],transport:[]}, alertMargin:20, closedYears:[]}, JSON.parse(saved)); } catch(e){} }
   if (!Array.isArray(state.trash.partners)) state.trash.partners = [];
+  if (!Array.isArray(state.trash.transport)) state.trash.transport = [];
   if (!Array.isArray(state.partners)) state.partners = [];
   if (!state.company || typeof state.company !== 'object') state.company = {};
   if (typeof state.companyLogo !== 'string') state.companyLogo = '';
@@ -3850,7 +3852,7 @@ function renderStats() {
     <div class="card" style="margin:0">
       <h3 style="margin:0 0 6px">💰 Súhrn DPH po mesiacoch ${esc(y)}</h3>
       ${(() => { // v1.36.028: vstupná DPH (prijaté faktúry FI), výstupná DPH (vystavené faktúry F) a rozdiel po mesiacoch (len pre platiteľov DPH)
-        if (!cpXlsxOk()) return '<p class="muted">Fakturácia je dostupná iba v pláne <b>Legend</b>.</p>';
+        if (!fakOk()) return '<p class="muted">Fakturácia je dostupná v plánoch <b>Pro a Legend</b>.</p>';
         const vatIn = new Array(12).fill(0), vatOut = new Array(12).fill(0);
         state.docs.filter(d => d.type === 'F' || d.type === 'FI').forEach(d => {
           const ds = String(d.date||'');
@@ -3885,7 +3887,7 @@ function renderStats() {
   <div class="card">
     <h3 style="margin:0 0 6px">🧾 Fakturácia po mesiacoch ${esc(y)}</h3>
     ${(() => { // v1.28.000: vyfakturované množstvo, suma, DPH, suma s DPH, skladová cena (FIFO) a hrubý zisk podľa mesiacov
-      if (!cpXlsxOk()) return '<p class="muted">Fakturácia je dostupná iba v pláne <b>Legend</b>.</p>';
+      if (!fakOk()) return '<p class="muted">Fakturácia je dostupná v plánoch <b>Pro a Legend</b>.</p>';
       const fc = computeFakCosts();
       const rows = {};
       state.docs.filter(d => d.type === 'F').forEach(d => {
@@ -4007,11 +4009,6 @@ function renderDocs(section = 'pohyby') {
     if (typeof va === 'string' && typeof vb === 'string') return collDoc.compare(va, vb) * docSortDir;
     return ((va||0) - (vb||0)) * docSortDir;
   });
-  // v1.1.0beta: stránkovanie – pri veľkom počte dokladov vykreslíme len prvých docRowsLimit,
-  // zvyšok po kliknutí na „Zobraziť viac“ (prepnutie sekcií zostane rýchle aj pri tisícoch pohybov)
-  const docsTotal = docs.length;
-  const docsShown = docs.slice(0, docRowsLimit);
-  docs.length = 0; docs.push(...docsShown);
   const rowsSum = docs.map(d => {
     const sum = d.lines.reduce((t,l)=> t + (Number(l.qty)||0)*(Number(l.price)||0), 0);
     const sumVat = vatOn() ? d.lines.reduce((t,l)=> {
@@ -4043,7 +4040,7 @@ function renderDocs(section = 'pohyby') {
       ${stockCell}
       <td>${fmt(rowsSum[i].sum)} €</td>
       ${cpCells}
-      <td class="no-print">${section === 'cp' && cpXlsxOk() ? `<button class="btn sec" data-cp2v-doc="${d.id}" title="Vytvoriť výdajku z tejto ponuky">⬆</button>` : ''}${(section !== 'cp' && d.type === 'V' && cpXlsxOk()) ? `<button class="btn sec" data-v2f-doc="${d.id}" title="Vytvoriť faktúru z výdajky">🧾</button>` : ''}<button class="btn sec" data-print-doc="${d.id}" title="Tlačiť">🖨</button>
+      <td class="no-print">${section === 'cp' && cpXlsxOk() ? `<button class="btn sec" data-cp2v-doc="${d.id}" title="Vytvoriť výdajku z tejto ponuky">⬆</button>` : ''}${(section !== 'cp' && d.type === 'V' && fakOk()) ? `<button class="btn sec" data-v2f-doc="${d.id}" title="Vytvoriť faktúru z výdajky">🧾</button>` : ''}<button class="btn sec" data-print-doc="${d.id}" title="Tlačiť">🖨</button>
       <button class="btn sec" data-pdf-doc="${d.id}" title="Stiahnuť ako PDF">📄</button>
       <button class="btn sec" data-edit-doc="${d.id}">✎</button>
       <button class="btn sec" data-dup-doc="${d.id}" title="Duplikovať s dnešným dátumom">⧉</button>
@@ -4165,16 +4162,13 @@ function renderDocs(section = 'pohyby') {
       <div class="wxd-step"><div class="k">2 · ${partnerLbl}</div>
         <div class="v"><input id="docPartner" list="partnersList" value="${esc(draftPartner || (!editing && type==='M' ? 'Manko' : (!editing && type==='R' ? 'Prebytok' : '')))}" placeholder="začni písať…"><button class="btn sec" type="button" id="partnerPick" title="Vybrať partnera zo zoznamu">👤</button></div></div>
       <div class="wxd-step wxd-step-note"><div class="k">3 · Poznámka (vytlačí sa na doklade)</div><textarea id="docNote" rows="1" placeholder="Dopíš poznámku…">${esc(draftNote)}</textarea></div>
-${(type!=='FI' && issuerList().length > 1) ? `<div class="wxd-step"><div class="k">4 · Vystavil</div><div class="v"><select id="docIssuer" title="Kto doklad vystavil – vypíše sa na tlači aj PDF (vystavovatelia sa spravujú v Nastaveniach → Údaje o firme)">${issuerList().map(n => `<option value="${esc(n)}" ${(docIssuerOf({issuer: draftIssuer}) === n) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div></div>` : ''}
-
+      ${(type!=='FI' && issuerList().length > 1) ? `<div class="wxd-step"><div class="k">4 · Vystavil</div><div class="v"><select id="docIssuer" title="Kto doklad vystavil – vypíše sa na tlači aj PDF (vystavovatelia sa spravujú v Nastaveniach → Údaje o firme)">${issuerList().map(n => `<option value="${esc(n)}" ${(docIssuerOf({issuer: draftIssuer}) === n) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div></div>` : ''}
     </div>
     ${(type==='F'||type==='FI') ? `<div class="wxd-fak">
       <div class="field"><label>Dátum dodania (DUZP)</label><input type="date" id="docDeliv" value="${draftDeliv || todayISO()}"></div>
-      <div class="field"><label>Splatnosť (dní)</label><input type="number" id="docDueDays" min="0" step="1" style="width:80px" value="${(() => { const base = (editing && editing.date) || todayISO(); const due = draftDue || addDaysISO(base, 14); const n = Math.round((new Date(due + 'T12:00:00') - new Date(base + 'T12:00:00')) / 86400000); return (n >= 0 ? n : 14); })()}"></div> <!-- v1.3.3: splatnosť v dňoch, predvolené 14 -->
       <div class="field"><label>Splatná do</label><input type="date" id="docDue" value="${draftDue || addDaysISO(todayISO(), 14)}"></div>
       <div class="field"><label>Variabilný symbol</label><input id="docVs" size="12" value="${esc(draftVs)}" placeholder="automaticky číslo faktúry"></div>
-${type==='F' ? `<div class="field"><label>Typ úhrady</label><select id="docPay" title="Spôsob platby – vypíše sa na faktúre v tlači aj PDF; pri Prevode sa na faktúru pridá aj QR kód (banková aplikácia ho naskenuje a platba je predvyplnená)">${PAY_TYPES.map(t => `<option value="${t}" ${((draftPay || defPay())===t)?'selected':''}>${PAY_LABELS[t]}</option>`).join('')}</select></div>` : ''}
-
+      ${type==='F' ? `<div class="field"><label>Typ úhrady</label><select id="docPay" title="Spôsob platby – vypíše sa na faktúre v tlači aj PDF; pri Prevode sa na faktúru pridá aj QR kód (banková aplikácia ho naskenuje a platba je predvyplnená)">${PAY_TYPES.map(t => `<option value="${t}" ${((draftPay || defPay())===t)?'selected':''}>${PAY_LABELS[t]}</option>`).join('')}</select></div>` : ''}
       <div class="field" style="justify-content:flex-end"><label style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="fakPaid" ${draftPaid?'checked':''}> ✓ Zaplatená</label></div>
       <div class="field"><label>Dátum zaplatenia</label><input type="date" id="fakPaidDate" value="${draftPaidDate || (draftPaid ? todayISO() : '')}"></div>
       ${(vatOn() && type==='F') ? `<div class="field" style="justify-content:flex-end"><label style="display:flex;gap:5px;align-items:center" title="Poznámka o prenesení daňovej povinnosti (§ 69 ods. 12 zákona 222/2004). Zaškrtne sa automaticky, keď nejaký riadok má 0 % DPH – ručne ju možno zapnúť alebo vypnúť."><input type="checkbox" id="fakInvRev" ${(draftInvRev === null ? draftHasZeroVat() : draftInvRev) ? 'checked':''}> ⚠ Poznámka o prenose daňovej povinnosti</label></div>` : ''}
@@ -4195,6 +4189,31 @@ ${type==='F' ? `<div class="field"><label>Typ úhrady</label><select id="docPay"
     const yrs = [...new Set([...state.docs.map(d => String(d.date||'').slice(0,4)), String((new Date()).getFullYear())])].filter(y => /^[0-9]{4}$/.test(y)).sort().reverse();
     return yrs.map(y => `<option value="${y}" ${docYearFilter===Number(y)?'selected':''}>${y}</option>`).join('');
   })();
+  // v1.36.000: mobilné kartičky dokladov namiesto tabuľky (rovnaké data-atribúty → rovnaké handlery)
+  const mDocsCards = `<div class="mCards">${docs.map((d, i) => {
+    const icon = d.type === 'C' ? '📋' : d.type === 'P' ? '⬇' : d.type === 'M' ? '🔻' : d.type === 'R' ? '🔺' : '⬆';
+    const sum = section === 'cp' ? (vatOn() ? rowsSum[i].sumVat : rowsSum[i].sum) : (vatOn() ? rowsSum[i].sumVat : rowsSum[i].sum);
+    return `<div class="mCard">
+      <div class="mTop mTap" data-edit-doc="${esc(d.id)}">
+        <span style="font-size:18px">${icon}</span>
+        <span style="flex:1;min-width:0">
+          <span class="mRef">${esc(d.ref||'')}${(d.docFak || d.docV || d.docFakIn) ? ' <span class="muted" style="font-size:10px" title="Prepojené doklady">🔗</span>' : ''}${(section !== 'cp' && whPlanOk() && whList().length > 1) ? ` <span class="muted" style="font-size:10px;white-space:nowrap">🏢${esc(whName(whOfDoc(d)))}</span>` : ''}</span>
+          <div class="mSub">${dateSk(d.date)}${d.time ? ' · ' + esc(d.time) : ''} · ${d.lines.length} ${d.lines.length === 1 ? 'riadok' : 'riadkov'}${d.partner ? ' · ' + esc(d.partner) + (partnerByName(d.partner) ? ' <span class="ok" style="font-size:10px">👤</span>' : '') : ''}${(section !== 'cp' && d.type === 'V' && d.car) ? ' · 🚗' : ''}${(section !== 'cp' && d.type === 'V' && d.eur) ? ' · €' : ''}</div>
+          ${d.note ? `<div class="mSub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">📝 ${esc(d.note)}</div>` : ''}
+        </span>
+        <span class="mSum">${fmt(sum)} €</span>
+      </div>
+      <div class="mBtns">
+        ${section === 'cp' && cpXlsxOk() ? `<button class="btn sec" data-cp2v-doc="${d.id}" title="Vytvoriť výdajku z ponuky">⬆</button>` : ''}
+        ${(section !== 'cp' && d.type === 'V' && fakOk()) ? `<button class="btn sec" data-v2f-doc="${d.id}" title="Vytvoriť faktúru z výdajky">🧾</button>` : ''}
+        <button class="btn sec" data-print-doc="${d.id}" title="Tlačiť">🖨</button>
+        <button class="btn sec" data-pdf-doc="${d.id}" title="Stiahnuť ako PDF">📄</button>
+        <button class="btn sec" data-edit-doc="${d.id}" title="Upraviť">✎</button>
+        <button class="btn sec" data-dup-doc="${d.id}" title="Duplikovať s dnešným dátumom">⧉</button>
+        <button class="btn danger" data-del-doc="${d.id}" title="Zmazať">✕</button>
+      </div>
+    </div>`;
+  }).join('') || `<div class="muted" style="text-align:center;padding:18px 0">${section === 'cp' ? 'Žiadne cenové ponuky.' : 'Žiadne pohyby na sklade.'}</div>`}</div>`;
   return `
   <h2>${title}</h2>
   <div class="row no-print" style="gap:10px;margin-bottom:14px">
@@ -4231,11 +4250,10 @@ ${type==='F' ? `<div class="field"><label>Typ úhrady</label><select id="docPay"
       <div class="row" style="margin-top:10px"><button class="btn sec" id="whTrAdd">+ Pridať riadok</button><button class="btn" id="whTrSave">↔️ Vytvoriť presun</button></div>
     </div>
   </div>` : ''}
-  <table>
+  ${MOBILE() ? mDocsCards : `<table>
     <tr>${section !== 'cp' ? `<th class="no-print" style="text-align:center" title="Značka výdajky – dvojklikom zapnite/vypnite (farba v Nastaveniach)">🚗</th><th class="no-print" style="text-align:center" title="Značka výdajky – dvojklikom zapnite/vypnite (farba v Nastaveniach)">€</th>` : ''}${dth('ref','Doklad')}${dth('date','Dátum')}${dth('time','Čas')}${dth('partner','Partner')}<th>Poznámka</th><th>Riadky</th>${section === 'cp' ? '' : '<th style="text-align:right" title="Nákupná hodnota vydaného tovaru v skladových (priemerných nákupných) cenách">Skladová suma</th>'}${dth('sum', vatOn() ? 'Suma bez DPH' : 'Suma')}${section === 'cp' ? `${vatOn() ? '<th>DPH</th>' + dth('sumvat','Suma s DPH') : ''}<th>Marža €</th><th>Marža %</th>` : (vatOn() ? dth('sumvat','Suma s DPH') : '')}<th class="no-print">Akcie</th></tr>
     ${docRows || `<tr><td colspan="${section === 'cp' ? 12 : 12}" class="muted" style="text-align:center">${section === 'cp' ? 'Žiadne cenové ponuky.' : 'Žiadne pohyby na sklade.'}</td></tr>`}
-    ${docsTotal > docs.length ? `<tr><td colspan="12" style="text-align:center;padding:8px"><button class="btn sec" id="wxMoreDocs">⬇ Zobraziť viac (zobrazených ${docs.length} z ${docsTotal})</button></td></tr>` : ''}
-  </table>`;
+  </table>`}`;
 }
 function duplicateDocToday(id) { // v1.30.003: duplikovať doklad s dnešným dátumom (Pohyby / Ponuky / Fakturácia)
   const d = state.docs.find(x => x.id === id);
@@ -4262,12 +4280,11 @@ function duplicateDocToday(id) { // v1.30.003: duplikovať doklad s dnešným d�
     cp.paid = false;
     cp.paidDate = null;
     cp.invRev = !!d.invRev;
+    if (d.pay) cp.pay = d.pay; // v1.36.034: typ úhrady sa pri duplikovaní preberie
+    if (d.issuer) cp.issuer = d.issuer; // v1.36.036: vystavovateľ sa pri duplikovaní preberie
   }
   if (!confirm('Duplikovať doklad ' + (d.ref||'') + ' s dnešným dátumom (' + dateSk(cp.date) + ')?\n\nNové číslo: ' + cp.ref)) return;
   state.docs.push(cp);
-    if (d.pay) cp.pay = d.pay; // v1.36.034: typ úhrady sa pri duplikovaní preberie
-    if (d.issuer) cp.issuer = d.issuer; // v1.36.036: vystavovateľ sa pri duplikovaní preberie
-    stockDirty();
   skladAudit('⧉ Duplikovaný doklad ' + (d.ref||'') + ' → ' + cp.ref + ' (' + dateSk(cp.date) + ')');
   saveState(); render();
 }
@@ -4305,8 +4322,8 @@ function whTransferSave() { // presun medzi skladmi (v1.16.000): výdajka zo zdr
   const today = todayISO(), time = new Date().toTimeString().slice(0,8);
   const fn = whName(whTrFrom), tn = whName(whTrTo);
   const note = '↔️ Presun medzi skladmi: ' + fn + ' → ' + tn;
-  state.docs.push({id: uid(), type: 'V', date: today, time, ref: autoRef('V'), partner: 'Presun → ' + tn, note, wh: whTrFrom, car: false, eur: false, lines: lines.map(l => ({...l}))}); stockDirty();
-  state.docs.push({id: uid(), type: 'P', date: today, time, ref: autoRef('P'), partner: 'Presun ← ' + fn, note, wh: whTrTo, car: false, eur: false, lines: lines.map(l => ({...l}))}); stockDirty();
+  state.docs.push({id: uid(), type: 'V', date: today, time, ref: autoRef('V'), partner: 'Presun → ' + tn, note, wh: whTrFrom, car: false, eur: false, lines: lines.map(l => ({...l}))});
+  state.docs.push({id: uid(), type: 'P', date: today, time, ref: autoRef('P'), partner: 'Presun ← ' + fn, note, wh: whTrTo, car: false, eur: false, lines: lines.map(l => ({...l}))});
   skladAudit('↔️ Presun medzi skladmi: ' + fn + ' → ' + tn + ' (' + lines.length + ' položiek)');
   whTransferOpen = false;
   saveState(); render();
@@ -4784,7 +4801,7 @@ function sklad_gd_redirect() { // presmerovacia URI - musí byť zaregistrovaná
     global $APP_URL;
     return $APP_URL . 'api.php?fn=gdallback';
 }
-function sklad_gd_authurl() { // URL na prihlásenie do Google účtu (prázdne, ak chýba klient)
+function sklad_gd_authurl($state = '') { // URL na prihlásenie do Google účtu (prázdne, ak chýba klient); $state voliteľne pre firmu (v1.19.000)
     $gd = sklad_gd_cfg();
     if (empty($gd['cid']) || empty($gd['secret'])) return '';
     $p = array(
@@ -4794,7 +4811,7 @@ function sklad_gd_authurl() { // URL na prihlásenie do Google účtu (prázdne,
         'scope' => 'https://www.googleapis.com/auth/drive.file openid email',
         'access_type' => 'offline',
         'prompt' => 'consent',
-        'state' => sklad_gd_state()
+        'state' => ($state !== '' ? $state : sklad_gd_state())
     );
     return 'https://accounts.google.com/o/oauth2/v2/auth?' . http_build_query($p);
 }
@@ -4830,15 +4847,27 @@ function sklad_gd_access() { // z refresh tokenu získa prístupový token (aleb
     ));
     return (is_array($r) && isset($r['access_token'])) ? $r['access_token'] : '';
 }
-function sklad_gd_folder($token) { // nájde/vytvorí priečinok záloh na Google Disku; vráti array(id, chyba)
+function sklad_gd_folder($token, $cid = '', $label = '') { // nájde/vytvorí priečinok záloh wexio-zalohy na Google Disku; $cid ≠ '' → vnútri nájde/vytvorí PODpriečinok daného účtu (v1.36.046: každá firma má vlastný podpriečinok, zákazník s viacerými firmami na jednom Google účte má zálohy oddelené)
     global $GDRIVE_DIR;
     $q = "name = '" . $GDRIVE_DIR . "' and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
     $url = 'https://www.googleapis.com/drive/v3/files?q=' . rawurlencode($q) . '&fields=files(id,name)';
     $r = sklad_gd_http($url, array(), false, $token);
-    if (is_array($r) && !empty($r['files'][0]['id'])) return array($r['files'][0]['id'], '');
-    $mk = sklad_gd_http('https://www.googleapis.com/drive/v3/files', array('name' => $GDRIVE_DIR, 'mimeType' => 'application/vnd.google-apps.folder'), true, $token);
-    if (is_array($mk) && isset($mk['id'])) return array($mk['id'], '');
-    return array('', 'priečinok na Google Disku sa nepodarilo nájsť ani vytvoriť.');
+    $root = (is_array($r) && !empty($r['files'][0]['id'])) ? $r['files'][0]['id'] : '';
+    if ($root === '') {
+        $mk = sklad_gd_http('https://www.googleapis.com/drive/v3/files', array('name' => $GDRIVE_DIR, 'mimeType' => 'application/vnd.google-apps.folder'), true, $token);
+        if (!is_array($mk) || !isset($mk['id'])) return array('', 'priečinok na Google Disku sa nepodarilo nájsť ani vytvoriť.');
+        $root = $mk['id'];
+    }
+    if ($cid === '') return array($root, ''); // globálna (admin) záloha → koreň wexio-zalohy
+    $q2 = "'" . $root . "' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
+    $u2 = 'https://www.googleapis.com/drive/v3/files?q=' . rawurlencode($q2) . '&fields=files(id,name)&pageSize=200';
+    $r2 = sklad_gd_http($u2, array(), false, $token);
+    if (is_array($r2) && !empty($r2['files'])) { // existujúci podpriečinok hľadáme podľa cid na začiatku mena – prežije premenovanie firmy
+        foreach ($r2['files'] as $f) { if (isset($f['name'], $f['id']) && strpos($f['name'], $cid) === 0) return array($f['id'], ''); }
+    }
+    $mk2 = sklad_gd_http('https://www.googleapis.com/drive/v3/files', array('name' => $cid . $label, 'mimeType' => 'application/vnd.google-apps.folder', 'parents' => array($root)), true, $token);
+    if (is_array($mk2) && isset($mk2['id'])) return array($mk2['id'], '');
+    return array('', 'podpriečinok na Google Disku sa nepodarilo vytvoriť.');
 }
 function sklad_gd_upload($token, $folderId, $path, $name) { // multipart upload ZIP súboru do priečinka
     $meta = json_encode(array('name' => $name, 'parents' => array($folderId)));
@@ -4865,14 +4894,14 @@ function sklad_gd_upload($token, $folderId, $path, $name) { // multipart upload 
     }
     return array('ok' => true, 'name' => $name);
 }
-function sklad_gd_prune($token, $folderId, $keep) { // na Disku nechá len posledných $keep denných záloh
+function sklad_gd_prune($token, $folderId, $keep, $pattern = '/^wexio-backup-/') { // v1.36.045: na Disku nechá len posledných $keep záloh DANÉHO typu (pattern); ak admin aj firma používajú rovnaký Google účet, globálne aj firemné zálohy si v priečinku wexio-zalohy nechávajú vlastných 30 kusov a nevymazávajú sa navzájom
     $q = "'" . $folderId . "' in parents and trashed = false";
     $url = 'https://www.googleapis.com/drive/v3/files?q=' . rawurlencode($q) . '&fields=files(id,name)&pageSize=200';
     $r = sklad_gd_http($url, array(), false, $token);
     if (!is_array($r) || empty($r['files'])) return 0;
     $mine = array();
     foreach ($r['files'] as $f) {
-        if (isset($f['name'], $f['id']) && strpos($f['name'], 'wexio-backup-') === 0) { $mine[$f['name']] = $f['id']; }
+        if (isset($f['name'], $f['id']) && preg_match($pattern, $f['name'])) { $mine[$f['name']] = $f['id']; }
     }
     krsort($mine); // názvy obsahujú dátum, takže lexikálne triedenie = od najnovšej
     $i = 0; $deleted = 0;
@@ -4890,6 +4919,10 @@ function sklad_gd_zip($outZip) { // vytvorí ZIP celého webu aj s dátami; vrá
     $count = 0;
     foreach ((array) @glob($STORAGE . '/*.json') as $f) { // dáta (mimo document root)
         $zip->addFile($f, 'sklad-data/' . basename($f));
+        $count++;
+    }
+    if (is_file($STORAGE . '/secret.key')) { // v1.36.048: podpisový kľúč (tokeny + AES šifrovanie API kľúčov) do komplet zálohy – po obnove na nový server fungujú API kľúče aj trvalé prihlásenia; E2EE dáta sú šifrované heslom firmy, secret.key na ich dešifrovanie netreba
+        $zip->addFile($STORAGE . '/secret.key', 'sklad-data/secret.key');
         $count++;
     }
     $root = realpath(dirname(__FILE__) . '/..'); // document root (/www)
@@ -4923,6 +4956,96 @@ function sklad_gd_status() { // stav pripojenia + logy pre administráciu
         'log' => (isset($gd['log']) && is_array($gd['log'])) ? $gd['log'] : array()
     );
 }
+// ====== Záloha na VLASTNÝ Google Disk firmy (v1.19.000) – rovnaký OAuth klient ako admin ======
+function sklad_gdc_state($cid) { // ochrana OAuth presmerovania pre firmu: podpis.cid (podpísané $SECRET)
+    global $SECRET;
+    return substr(sha1($SECRET . 'gdrive-oauth-state-c-' . $cid), 0, 20) . '.' . $cid;
+}
+function sklad_gdc_cfg($cid) { // sekcia gdrive firmy z users.json (môže byť prázdna)
+    foreach (sklad_companies(sklad_cfg()) as $c) {
+        if (sklad_clean_id(isset($c['id']) ? $c['id'] : '') === $cid && isset($c['gdrive']) && is_array($c['gdrive'])) return $c['gdrive'];
+    }
+    return array();
+}
+function sklad_gdc_save($cid, $gd) { // uloží sekciu gdrive firmy do users.json
+    $cfg = sklad_cfg();
+    if (!$cfg) return false;
+    if (!isset($cfg['companies']) || !is_array($cfg['companies'])) $cfg['companies'] = array();
+    foreach ($cfg['companies'] as &$cc) { if (sklad_clean_id(isset($cc['id']) ? $cc['id'] : '') === $cid) { $cc['gdrive'] = $gd; } }
+    unset($cc);
+    return sklad_users_write($cfg);
+}
+function sklad_gdc_log($cid, $entry) { // pridá záznam do firemného logu záloh (ponechá posledných 30)
+    $gd = sklad_gdc_cfg($cid);
+    if (!isset($gd['log']) || !is_array($gd['log'])) $gd['log'] = array();
+    array_unshift($gd['log'], $entry);
+    $gd['log'] = array_slice($gd['log'], 0, 30);
+    sklad_gdc_save($cid, $gd);
+}
+function sklad_gdc_access($cid) { // prístupový token firmy (refresh token firmy + klient admina); '' pri chybe
+    $cl = sklad_gd_cfg();
+    $gd = sklad_gdc_cfg($cid);
+    if (empty($cl['cid']) || empty($cl['secret']) || empty($gd['refresh'])) return '';
+    $r = sklad_gd_http('https://oauth2.googleapis.com/token', array(
+        'client_id' => $cl['cid'],
+        'client_secret' => $cl['secret'],
+        'refresh_token' => $gd['refresh'],
+        'grant_type' => 'refresh_token'
+    ));
+    return (is_array($r) && isset($r['access_token'])) ? $r['access_token'] : '';
+}
+function sklad_gdc_label($cid) { // čitateľná časť mena podpriečinka firmy na Google Disku; vráti ' Meno-firmy' alebo '' (v1.36.046)
+    $nm = '';
+    foreach (sklad_companies(sklad_cfg()) as $c) {
+        if (sklad_clean_id(isset($c['id']) ? $c['id'] : '') === $cid && isset($c['name'])) { $nm = (string) $c['name']; break; }
+    }
+    $nm = preg_replace('/[^\p{L}\p{N} ._-]+/u', '', $nm);
+    if (!is_string($nm)) return '';
+    $nm = trim(preg_replace('/[ \t]+/', ' ', $nm));
+    if (!preg_match('/^.{0,40}/us', $nm, $m)) return '';
+    $nm = trim($m[0]);
+    return ($nm !== '' ? ' ' . $nm : '');
+}
+function sklad_gdc_backup($cid) { // záloha KOMPLETNÝCH dát firmy (data_cid.json ako ZIP – rovnaký formát ako „Export JSON (kompletná záloha)" v Nastaveniach) na JEJ Google Disk; v1.36.046: podpriečinok wexio-zalohy/<cid> <meno>; v1.36.050: návrat k kompletnej zálohe (v1.36.049 rozdelenie na 5 JSONov bolo neželané); vráti report
+    $f = sklad_data_file($cid);
+    if (!file_exists($f)) return array('ok' => false, 'error' => 'Firma nemá ešte žiadne dáta (súbor neexistuje).');
+    $gdcStored = sklad_gdc_cfg($cid);
+    $token = sklad_gdc_access($cid);
+    if ($token === '') { // v1.20.001: rozlíšenie – nikdy nepripojené vs. expired token
+        $gdcMsg = empty($gdcStored['refresh']) ? 'Google účet nie je pripojený – najprv kliknite na „Pripojiť môj Google účet“.' : 'Nepodarilo sa získať prístupový token – pripojte Google účet znova.';
+        sklad_gdc_log($cid, array('date' => date('d. m. Y H:i'), 'ok' => 0, 'files' => 0, 'size' => 0, 'error' => $gdcMsg));
+        return array('ok' => false, 'error' => $gdcMsg);
+    }
+    list($fid, $err) = sklad_gd_folder($token, $cid, sklad_gdc_label($cid)); // v1.36.046: podpriečinok účtu firmy vo wexio-zalohy (oddelenie viacerých firiem na jednom Google účte)
+    if ($fid === '') {
+        sklad_gdc_log($cid, array('date' => date('d. m. Y H:i'), 'ok' => 0, 'files' => 0, 'size' => 0, 'error' => $err));
+        return array('ok' => false, 'error' => $err);
+    }
+    $zipOk = class_exists('ZipArchive') && ($z = new ZipArchive()) && $z->open(($tmpZip = tempnam(sys_get_temp_dir(), 'wxc') . '.zip'), ZipArchive::CREATE) === true;
+    if ($zipOk) { $z->addFile($f, 'data_' . $cid . '.json'); $z->close(); } else { $tmpZip = tempnam(sys_get_temp_dir(), 'wxc'); copy($f, $tmpZip); }
+    $name = 'wexio-backup-' . $cid . '-' . date('Y-m-d') . ($zipOk ? '.zip' : '.json');
+    $up = sklad_gd_upload($token, $fid, $tmpZip, $name);
+    $sz = @filesize($tmpZip);
+    @unlink($tmpZip);
+    if (!$up || empty($up['ok'])) {
+        $uerr = (is_array($up) && isset($up['error'])) ? $up['error'] : 'Nepodarilo sa nahrať súbor na Google Drive.';
+        sklad_gdc_log($cid, array('date' => date('d. m. Y H:i'), 'ok' => 0, 'files' => 0, 'size' => 0, 'error' => $uerr));
+        return array('ok' => false, 'error' => $uerr);
+    }
+    $del = sklad_gd_prune($token, $fid, 30, '/^wexio-backup-' . preg_quote($cid, '/') . '-\\d{4}-\\d{2}-\\d{2}\\.(zip|json)$/'); // v1.36.045: čistí len zálohy tejto firmy
+    sklad_gdc_log($cid, array('date' => date('d. m. Y H:i'), 'ok' => 1, 'files' => 1, 'size' => $sz, 'name' => $name, 'deleted' => $del));
+    return array('ok' => true, 'name' => $name, 'files' => 1, 'size' => $sz, 'deleted' => $del);
+}
+function sklad_gg_verify($idToken) { // overí Google ID token priamo u Googla; vráti array(sub,email,name) alebo null (v1.20.000)
+    $cl = sklad_gd_cfg();
+    if (empty($cl['cid']) || !is_string($idToken) || $idToken === '') return null;
+    $r = sklad_gd_http('https://oauth2.googleapis.com/tokeninfo?id_token=' . rawurlencode($idToken), array());
+    if (!is_array($r) || empty($r['sub']) || empty($r['aud'])) return null;
+    if (!hash_equals((string) $cl['cid'], (string) $r['aud'])) return null; // token musí patriť nášmu klientovi
+    $ev = isset($r['email_verified']) ? $r['email_verified'] : '';
+    if (empty($r['email']) || ($ev !== 'true' && $ev !== true)) return null; // len overený e-mail
+    return array('sub' => (string) $r['sub'], 'email' => strtolower((string) $r['email']), 'name' => isset($r['name']) ? (string) $r['name'] : '');
+}
 function sklad_gd_backup() { // denná záloha celého webu + dát na Google Drive; vráti report
     global $GDRIVE_KEEP, $ADMIN_EMAIL;
     if (empty(sklad_gd_cfg())) { return array('ok' => false, 'error' => 'Záloha nie je nastavená.'); }
@@ -4954,7 +5077,7 @@ function sklad_gd_backup() { // denná záloha celého webu + dát na Google Dri
         sklad_mail($ADMIN_EMAIL, 'wexio: ZALOHA NA GOOGLE DRIVE ZLYHALA', "Denná záloha zlyhala.\n\nChyba: " . $up['error'] . "\nDátum: " . date('d. m. Y H:i'));
         return array('ok' => false, 'error' => $up['error']);
     }
-    $deleted = sklad_gd_prune($token, $fid, $GDRIVE_KEEP);
+    $deleted = sklad_gd_prune($token, $fid, $GDRIVE_KEEP, '/^wexio-backup-\\d{4}-\\d{2}-\\d{2}_\\d{4}\\.zip$/'); // v1.36.045: čistí len globálne zálohy (firemné wexio-backup-<cid>-... necháva na pokoji)
     sklad_gd_log(array('date' => date('d. m. Y H:i'), 'ok' => 1, 'files' => $count, 'size' => $size, 'name' => $name, 'deleted' => $deleted));
     sklad_mail($ADMIN_EMAIL, 'wexio: zaloha na Google Drive OK', "Denná záloha prebehla úspešne.\n\nSúbor: " . $name . "\nPočet súborov v archíve: " . $count . "\nVeľkosť: " . round($size / 1048576, 2) . " MB\nZmazané staré zálohy: " . $deleted . "\nPriečinok: wexio-zalohy (história " . $GDRIVE_KEEP . " dní)");
     return array('ok' => true, 'files' => $count, 'size' => $size, 'name' => $name, 'deleted' => $deleted);
@@ -5012,7 +5135,7 @@ function sklad_api_stock($j, $wh) { // zásoby server-side: P/R +, V/M -; C pres
     foreach ($docs as $d) {
         if (!is_array($d)) continue;
         $t = (isset($d['type']) ? (string) $d['type'] : '');
-        if ($t === 'C' || $t === 'F' || $t === 'FI') continue;
+        if ($t === 'C' || $t === 'F' || $t === 'FI') continue; // C = ponuky, F = faktúry, FI = prijaté faktúry (v1.27.000 faktúry nemenia zásoby ani cez verejné API; v1.32.001 aj prijaté)
         $dwh = (isset($d['wh']) && (string) $d['wh'] !== '') ? (string) $d['wh'] : $whDefault;
         if ($wh !== '' && $dwh !== $wh) continue;
         $dd = (isset($d['date']) ? (string) $d['date'] : '');
@@ -5176,6 +5299,18 @@ function sklad_orders_write($o) { // uloží orders.json (bezpečne, so zámenou
     $tmp = $ORDERS . '.tmp';
     if (@file_put_contents($tmp, json_encode($o, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)) === false) return false;
     return @rename($tmp, $ORDERS);
+}
+function sklad_errdone_read() { // v1.36.019: serverové „Vyriešené" chyby admina (adm-errdone.json v sklad-data) – platí pre všetky zariadenia
+    global $STORAGE;
+    $j = @json_decode(@file_get_contents($STORAGE . '/adm-errdone.json'), true);
+    return is_array($j) ? $j : array();
+}
+function sklad_errdone_write($m) { // uloží adm-errdone.json (bezpečne, so zámenou cez tmp)
+    global $STORAGE;
+    $f = $STORAGE . '/adm-errdone.json';
+    $tmp = $f . '.tmp';
+    if (@file_put_contents($tmp, json_encode($m, JSON_UNESCAPED_UNICODE)) === false) return false;
+    return @rename($tmp, $f);
 }
 function sklad_spayd($amount, $vs) { // PAY by square reťazec (rozoznajú ho mobilné apky SK bánk)
     global $PAY_IBAN, $PAY_NAME;
@@ -5652,17 +5787,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         echo json_encode(array('ok' => true, 'version' => 2, 'plan' => ($c ? sklad_plan_of($c) : ''), 'e2ee' => ($c && isset($c['e2ee']) && is_array($c['e2ee'])) ? 1 : 0)); exit;
     }
 
-    if ($fn === 'gdconnect') { // presmerovanie na prihlásenie do Google účtu (admin token)
-        if (!sklad_admin_auth()) { sklad_unauth_exit(); }
-        $u = sklad_gd_authurl();
-        if ($u === '') { http_response_code(400); echo '{"error":"Najprv vlož Client ID a Client Secret z Google Cloud konzoly (nižšie v administrácii)."}'; exit; }
+    if ($fn === 'gdconnect') { // presmerovanie na prihlásenie do Google účtu (admin alebo firma – v1.19.000)
+        // POZN. v1.19.002: tu NIKDY sklad_auth() – window.open posiela len GET (cid+token v URL), bez hlavičky X-Sklad-Sid,
+        // takže plná auth vráti device_logout. Firma sa preto overí len cid+token (rovnaký kompromis ako admin token v URL).
+        $co = null;
+        $cidQ = sklad_clean_id(isset($_GET['cid']) ? $_GET['cid'] : '');
+        $tokenQ = sklad_token_of();
+        if ($cidQ !== '' && $tokenQ !== '') {
+            $cc = sklad_find_cid(sklad_companies(sklad_cfg()), $cidQ);
+            if ($cc && !sklad_expired_msg($cc) && sklad_token_eq(sklad_token($cidQ, isset($cc['password']) ? $cc['password'] : ''), $tokenQ)) { $co = $cc; }
+        }
+        if (!$co && !sklad_admin_auth()) { sklad_unauth_exit(); }
+        $u = sklad_gd_authurl($co ? sklad_gdc_state(sklad_clean_id($co['id'])) : '');
+        if ($u === '') { http_response_code(400); echo '{"error":"Google klient nie je nastavený – požiadajte administrátora wexio."}'; exit; }
         header('Location: ' . $u);
         exit;
     }
-    if ($fn === 'gdallback') { // návrat z Google: výmena kódu za trvalý refresh token
+    if ($fn === 'gdallback') { // návrat z Google: výmena kódu za trvalý refresh token (admin alebo firma – v1.19.000)
+        global $SECRET;
         $code = isset($_GET['code']) ? (string) $_GET['code'] : '';
         $state = isset($_GET['state']) ? (string) $_GET['state'] : '';
-        if ($code === '' || $state === '' || !hash_equals(sklad_gd_state(), $state)) { http_response_code(400); echo 'Neplatný odkaz (kontrola state zlyhala).'; exit; }
+        $cidCb = '';
+        if (substr_count($state, '.') === 1) { // firma: state = podpis.cid
+            list($sig, $cidCb) = explode('.', $state, 2);
+            $cidCb = sklad_clean_id($cidCb);
+            if ($cidCb === '' || !hash_equals(substr(sha1($SECRET . 'gdrive-oauth-state-c-' . $cidCb), 0, 20), $sig)) { http_response_code(400); echo 'Neplatný odkaz (kontrola state zlyhala).'; exit; }
+        } elseif (!hash_equals(sklad_gd_state(), $state)) { http_response_code(400); echo 'Neplatný odkaz (kontrola state zlyhala).'; exit; }
         $gd = sklad_gd_cfg();
         if (empty($gd['cid']) || empty($gd['secret'])) { http_response_code(400); echo 'Chýba konfigurácia Google klienta.'; exit; }
         $r = sklad_gd_http('https://oauth2.googleapis.com/token', array(
@@ -5676,13 +5826,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             echo '<meta charset="UTF-8"><h2>✗ Pripojenie sa nepodarilo</h2><p>Google nevrátil trvalý token. Vráťte sa do administrácie a skúste pripojenie znova (pri potvrdení súhlasu nechajte zaškrtnuté oprávnenie k Disku).</p>';
             exit;
         }
-        $gd['refresh'] = $r['refresh_token'];
         $ui = sklad_gd_http('https://openidconnect.googleapis.com/v1/userinfo', array(), false, $r['access_token']);
-        $gd['email'] = (is_array($ui) && isset($ui['email'])) ? $ui['email'] : '';
+        $email = (is_array($ui) && isset($ui['email'])) ? $ui['email'] : '';
+        if ($cidCb !== '') { // firma: token do jej sekcie v users.json
+            $gd = sklad_gdc_cfg($cidCb);
+            $gd['refresh'] = $r['refresh_token'];
+            $gd['email'] = $email;
+            $gd['connected'] = date('d. m. Y H:i');
+            if (!sklad_gdc_save($cidCb, $gd)) { http_response_code(500); echo '<meta charset="UTF-8"><h2>✗ users.json sa nedá zapísať</h2>'; exit; }
+            echo '<meta charset="UTF-8"><h2>✓ Váš Google Disk je pripojený' . ($email !== '' ? ' (' . htmlspecialchars($email) . ')' : '') . '</h2><p>Môžete zavrieť toto okno, vrátiť sa do appky a kliknúť „↻ Obnoviť stav". Denné zálohy dát vašej firmy pôjdu na tento účet.</p>';
+            exit;
+        }
+        $gd['refresh'] = $r['refresh_token'];
+        $gd['email'] = $email;
         $gd['connected'] = date('d. m. Y H:i');
         sklad_gd_save($gd);
         echo '<meta charset="UTF-8"><h2>✓ Google Disk je pripojený' . ($gd['email'] !== '' ? ' (' . htmlspecialchars($gd['email']) . ')' : '') . '</h2><p>Môžete zavrieť toto okno a vrátiť sa do administrácie wexio.</p>';
         exit;
+    }
+    if ($fn === 'ggclient') { // verejný Google Client ID pre tlačidlo „Prihlásiť sa cez Google" (v1.20.000)
+        $cl = sklad_gd_cfg();
+        echo json_encode(array('ok' => true, 'cid' => (!empty($cl['cid'])) ? $cl['cid'] : '')); exit;
     }
     if ($fn === 'gdbackup') { // denná záloha na Google Drive: spúšťa Forpsi Timer (key) alebo admin (token)
         global $BACKUP_KEY;
@@ -5691,6 +5855,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         if (!$authorized && ($BACKUP_KEY === '' || $key === '' || !hash_equals($BACKUP_KEY, $key))) { sklad_unauth_exit(); }
         $gbres = sklad_gd_backup();
         $gbres['reminded'] = sklad_plan_remind(sklad_cfg()); // pripomienky 7 dní jazdia z rovnakého denného cronu
+        $gbres['companies'] = array(); // firmy s vlastným Google Diskom (v1.19.000)
+        if (!$authorized) { // v1.36.047: firemné (účtové) ZIP zálohy robí len nočný Timer (key); TEST z administrácie (admin token) zálohuje LEN globálny komplet ZIP
+            foreach (sklad_companies(sklad_cfg()) as $cc) {
+                $cid2 = sklad_clean_id(isset($cc['id']) ? $cc['id'] : '');
+                if ($cid2 === '' || empty($cc['gdrive']) || empty($cc['gdrive']['refresh'])) continue;
+                $r = sklad_gdc_backup($cid2);
+                $gbres['companies'][$cid2] = (!empty($r['ok'])) ? 'ok' : 'error';
+            }
+        }
         echo json_encode($gbres); exit;
     }
     if ($fn === 'planremind') { // pripomienky 7 dní pred koncom plánu: ten istý key ako gdbackup (alebo admin token)
@@ -5721,10 +5894,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
                 'bytes' => @file_exists($f) ? @filesize($f) : 0,
                 'modified' => @file_exists($f) ? date('d. m. Y H:i', @filemtime($f)) : '–',
                 'billing' => (isset($c['billing']) && is_array($c['billing'])) ? $c['billing'] : null,
+                'gd' => (!empty($c['gdrive']) && !empty($c['gdrive']['refresh'])) ? 1 : 0, // vlastná Drive záloha (v1.19.000)
+                'gg' => (!empty($c['google']) && is_array($c['google'])) ? 1 : 0, // prepojený Google účet na prihlásenie (v1.20.000)
+                'ggEmail' => (!empty($c['google']) && is_array($c['google']) && !empty($c['google']['email'])) ? $c['google']['email'] : '', // v1.26.000: ktorým Google účtom sa firma prihlasuje
+                'ggLinked' => (!empty($c['google']) && is_array($c['google']) && !empty($c['google']['linked'])) ? $c['google']['linked'] : '', // v1.26.000: dátum prepojenia Google účtu
+                'ggOnly' => (trim(isset($c['password']) ? (string) $c['password'] : '') === '') ? 1 : 0, // v1.26.000: bez hesla = registrácia/prihlásenie len cez Google
                 'devices' => array_values(array_map(function($sg) { return array('ua' => isset($sg['ua']) ? $sg['ua'] : '', 'ip' => isset($sg['ip']) ? $sg['ip'] : '', 'ts' => isset($sg['ts']) ? (int) $sg['ts'] : 0, 'seen' => isset($sg['seen']) ? (int) $sg['seen'] : 0); }, array_values(array_filter((array) ((!empty($c['sessions']) && is_array($c['sessions'])) ? $c['sessions'] : array()), function($sg) { return is_array($sg); }))))
             );
         }
-        echo json_encode(array('ok' => true, 'companies' => $out, 'orders' => sklad_orders_read(), 'gdrive' => sklad_gd_status(), 'seclog' => sklad_seclog_read(), 'blocked' => sklad_secblocked())); exit;
+        echo json_encode(array('ok' => true, 'companies' => $out, 'orders' => sklad_orders_read(), 'gdrive' => sklad_gd_status(), 'seclog' => sklad_seclog_read(), 'blocked' => sklad_secblocked(), 'errdone' => sklad_errdone_read())); exit; // v1.36.019: + serverové Vyriešené
     }
     // bez fn = jednofirmový režim (len keď nie je users.json)
     if ($cfg) { sklad_unauth_exit(); }
@@ -5850,18 +6028,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         sklad_audit_log($c['id'], 'API (' . (isset($krec['name']) ? (string) $krec['name'] : 'kluc') . '): vytvorena ' . ($type === 'V' ? 'vydajka' : 'prijemka') . ' ' . $doc['ref'] . ' (' . count($lines) . ' poloziek)');
         echo json_encode(array('ok' => true, 'doc' => array('id' => $doc['id'], 'ref' => $doc['ref'], 'date' => $doc['date']))); exit;
     }
-    if ($fn === 'e2eeset') { // aktivácia / zmena E2EE šifrovania (plán Legend): {params:{salt,verifier,seedEnc}, state:{...zašifrovaný balík...}}
+    if ($fn === 'e2eeset') { // aktivácia / zmena E2EE šifrovania (plán Legend): {params:{salt,verifier, seedEnc | wrapPw+wrapSeed}, state:{...zašifrovaný balík...}}
         $c = sklad_auth();
         if (!$c) { sklad_unauth_exit(); }
         if (!in_array(sklad_plan_of($c), array('pro', 'legend'), true)) { http_response_code(403); echo '{"error":"e2ee_plan"}'; exit; } // E2EE dostupné pre plány Pro a Legend
         $b = json_decode($raw, true);
         $p = (is_array($b) && isset($b['params']) && is_array($b['params'])) ? $b['params'] : null;
         $blob = (is_array($b) && isset($b['state']) && is_array($b['state'])) ? $b['state'] : null;
-        if (!$p || $blob === null || !isset($p['salt'], $p['verifier'], $p['seedEnc']) || (int) (isset($blob['e2ee']) ? $blob['e2ee'] : 0) !== 1) { http_response_code(400); echo '{"error":"bad_e2ee_payload"}'; exit; }
+        // v1.28.001: params sa ukladajú ŠTRUKTUROVANE. Starý kód tu pretypoval seedEnc (pole iv/ct) na string
+        // a do users.json uložil doslova "Array" – po prihlásení klientovi potom padalo atob() na zobrazení záchranného kódu.
+        $hasSeedEnc = (isset($p['seedEnc']) && is_array($p['seedEnc']) && isset($p['seedEnc']['iv'], $p['seedEnc']['ct']));
+        $hasWrap = (isset($p['wrapPw']) && is_array($p['wrapPw']) && isset($p['wrapPw']['iv'], $p['wrapPw']['ct']));
+        if (!$p || $blob === null || !isset($p['salt'], $p['verifier']) || (!$hasSeedEnc && !$hasWrap) || (int) (isset($blob['e2ee']) ? $blob['e2ee'] : 0) !== 1) { http_response_code(400); echo '{"error":"bad_e2ee_payload"}'; exit; }
+        $e2 = array('v' => (int) (isset($p['v']) ? $p['v'] : 1), 'salt' => (string) $p['salt'], 'verifier' => (string) $p['verifier']);
+        foreach (array('seedEnc', 'wrapPw', 'wrapSeed') as $kk) { // iv/ct sú vždy binárne bezpečné base64 reťazce
+            if (isset($p[$kk]) && is_array($p[$kk]) && isset($p[$kk]['iv'], $p[$kk]['ct'])) { $e2[$kk] = array('iv' => (string) $p[$kk]['iv'], 'ct' => (string) $p[$kk]['ct']); }
+        }
         $cid = sklad_clean_id($c['id']);
         $cfg = sklad_cfg();
         if ($cfg) {
-            foreach ($cfg['companies'] as &$cc) { if (sklad_clean_id($cc['id']) === $cid) { $cc['e2ee'] = array('v' => 1, 'salt' => (string) $p['salt'], 'verifier' => (string) $p['verifier'], 'seedEnc' => (string) $p['seedEnc']); } }
+            foreach ($cfg['companies'] as &$cc) { if (sklad_clean_id($cc['id']) === $cid) { $cc['e2ee'] = $e2; } }
             unset($cc);
             if (!sklad_users_write($cfg)) { http_response_code(500); echo '{"error":"users.json sa nedá zapísať."}'; exit; }
         }
@@ -5887,7 +6073,121 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (file_put_contents(sklad_data_file($cid), $out, LOCK_EX) === false) { http_response_code(500); echo '{"error":"write failed"}'; exit; }
         sklad_backup(sklad_data_file($cid), $BACKUP_DIR, $BACKUP_KEEP, $cid);
         echo '{"ok":true}'; exit;
-    }    if ($fn === 'track') { // anonymná návštevnosť (volá sa z JS len so súhlasom s cookies): {p}
+    }
+    if ($fn === 'gdstatus') { // stav zálohy na vlastný Google Disk firmy (firemný token; v1.19.000)
+        $c = sklad_auth();
+        if (!$c) { sklad_unauth_exit(); }
+        $cl = sklad_gd_cfg();
+        $gd = sklad_gdc_cfg(sklad_clean_id($c['id']));
+        echo json_encode(array(
+            'ok' => true,
+            'configured' => (!empty($cl['cid']) && !empty($cl['secret'])) ? 1 : 0,
+            'connected' => !empty($gd['refresh']) ? 1 : 0,
+            'email' => (isset($gd['email']) ? $gd['email'] : ''),
+            'connectedAt' => (isset($gd['connected']) ? $gd['connected'] : ''),
+            'log' => (isset($gd['log']) && is_array($gd['log'])) ? array_slice($gd['log'], 0, 15) : array()
+        )); exit;
+    }
+    if ($fn === 'gdbackupnow') { // okamžitá záloha firmy na jej Google Disk (firemný token; v1.19.000)
+        $c = sklad_auth();
+        if (!$c) { sklad_unauth_exit(); }
+        echo json_encode(sklad_gdc_backup(sklad_clean_id($c['id']))); exit;
+    }
+    if ($fn === 'gddisconnectme') { // firma odpojí svoj Google účet (firemný token; v1.19.000)
+        $c = sklad_auth();
+        if (!$c) { sklad_unauth_exit(); }
+        if (!sklad_gdc_save(sklad_clean_id($c['id']), array())) { http_response_code(500); echo '{"error":"users.json sa nedá zapísať."}'; exit; }
+        echo '{"ok":true}'; exit;
+    }
+    if ($fn === 'ggauth') { // prihlásenie alebo registrácia cez Google: {idToken} -> session ako pri login (v1.20.000)
+        global $APP_URL, $ADMIN_EMAIL;
+        $g = sklad_gg_verify(isset($b['idToken']) ? (string) $b['idToken'] : '');
+        if (!$g) { http_response_code(400); echo '{"error":"Neplatné Google prihlásenie – skúste to znova."}'; exit; }
+        $hit = null;
+        foreach ($companies as $c) { // najprv podľa prepojeného Google účtu (sub)
+            if (!empty($c['google']) && is_array($c['google']) && isset($c['google']['sub']) && $c['google']['sub'] === $g['sub']) { $hit = $c; break; }
+        }
+        if (!$hit) foreach ($companies as $c) { // potom podľa e-mailu (prvé Google prihlásenie existujúcej firmy = prepojenie)
+            if (isset($c['email']) && strtolower($c['email']) === $g['email']) { $hit = $c; break; }
+        }
+        $isNew = 0;
+        if (!$hit) { // nová registrácia cez Google (plán Free, heslo prázdne)
+            $base = sklad_clean_id(strstr($g['email'], '@', true));
+            if ($base === '') $base = 'firma';
+            $cid = $base; $i = 1;
+            while (true) {
+                $taken = false;
+                foreach ($companies as $c) { if (sklad_clean_id(isset($c['id']) ? $c['id'] : '') === $cid) { $taken = true; break; } }
+                if (!$taken && !file_exists(sklad_data_file($cid))) break;
+                $cid = $base . '-' . (++$i);
+            }
+            $user = $cid;
+            foreach ($companies as $c) { if (sklad_cuser($c) === $user) { $user .= '-g'; break; } }
+            $name = ($g['name'] !== '' ? $g['name'] : $cid);
+            $companies[] = array('id' => $cid, 'user' => $user, 'name' => $name, 'email' => $g['email'], 'password' => '', 'plan' => 'free', 'created' => date('Y-m-d'));
+            $cfg['companies'] = $companies;
+            if (!sklad_users_write($cfg)) { http_response_code(500); echo '{"error":"Registrácia sa nepodarila - skúste to neskôr."}'; exit; }
+            $isNew = 1;
+            sklad_mail($g['email'], 'Vitajte vo wexio - váš účet je vytvorený', "Dobrý deň,\n\nVáš účet vo wexio (skladová evidencia) bol vytvorený cez Google.\n\nPrihlasovanie: Google účtom na " . $APP_URL . " (prípadne si v Nastaveniach nastavte aj heslo).\n\nÚčty začínajú na pláne Free (do 50 skladových kariet, 20 dokladov mesačne).\nHigher plány (Light 12 EUR/rok, Pro 60 EUR/rok) aktivuje prevádzkovateľ po úhrade.\n\nS pozdravom\nwexio - Stock smart. Sell more.");
+            sklad_mail($ADMIN_EMAIL, 'wexio: nova registracia cez Google', "Nova firma sa zaregistrovala cez Google.\n\nId firmy: " . $cid . "\nNazov firmy: " . $name . "\nE-mail: " . $g['email'] . "\nDatum: " . date('d. m. Y H:i'));
+        }
+        $cid = sklad_clean_id($hit !== null ? $hit['id'] : $cid);
+        $cfg = sklad_cfg(); $companies = sklad_companies($cfg); // re-read (bezpečné po zápise)
+        $sklad_sid = bin2hex(random_bytes(16));
+        $sklad_ua = isset($_SERVER['HTTP_USER_AGENT']) ? $_SERVER['HTTP_USER_AGENT'] : '';
+        $sklad_out = null;
+        foreach ($companies as &$c) {
+            if (sklad_clean_id(isset($c['id']) ? $c['id'] : '') !== $cid) continue;
+            $c['google'] = array('sub' => $g['sub'], 'email' => $g['email'], 'linked' => date('Y-m-d'));
+            $c['sesTs'] = time();
+            $sklad_old = array();
+            if (!empty($c['sessions']) && is_array($c['sessions'])) { foreach ($c['sessions'] as $sklad_os) { if (is_array($sklad_os) && isset($sklad_os['seen']) && (time() - (int) $sklad_os['seen']) <= 2592000 && (!isset($sklad_os['sid']) || $sklad_os['sid'] !== $sklad_sid)) $sklad_old[] = $sklad_os; } }
+            $c['sessions'] = array_merge(array(array('sid' => $sklad_sid, 'ts' => time(), 'seen' => time(), 'ip' => sklad_client_ip(), 'ua' => sklad_dev_label($sklad_ua))), $sklad_old);
+            if (count($c['sessions']) > 10) $c['sessions'] = array_slice($c['sessions'], 0, 10);
+            $sklad_plan = sklad_plan_of($c);
+            $sklad_out = array('ok' => true, 'role' => 'company', 'cid' => $cid, 'name' => (isset($c['name']) ? $c['name'] : $cid), 'until' => (isset($c['until']) ? $c['until'] : ''), 'calc' => (isset($c['calc']) && $c['calc']) ? 1 : 0, 'plan' => $sklad_plan, 'planName' => $PLANS[$sklad_plan]['label'], 'planUntil' => (isset($c['planUntil']) ? $c['planUntil'] : ''), 'planCards' => (int) $PLANS[$sklad_plan]['cards'], 'planMoves' => (int) $PLANS[$sklad_plan]['moves'], 'e2ee' => (isset($c['e2ee']) && is_array($c['e2ee'])) ? $c['e2ee'] : null, 'sid' => $sklad_sid, 'token' => sklad_token($cid, isset($c['password']) ? $c['password'] : ''), 'new' => $isNew);
+            break;
+        }
+        unset($c);
+        $cfg['companies'] = $companies;
+        @sklad_users_write($cfg);
+        sklad_seclog('login_ok', 'Google: ' . $g['email']);
+        if ($sklad_out === null) { http_response_code(500); echo '{"error":"Účet sa nepodarilo otvoriť."}'; exit; }
+        echo json_encode($sklad_out); exit;
+    }
+    if ($fn === 'ggme') { // stav prepojenia Google účtu firmy (firemný token; v1.20.000)
+        $c = sklad_auth();
+        if (!$c) { sklad_unauth_exit(); }
+        $g = (isset($c['google']) && is_array($c['google'])) ? $c['google'] : null;
+        echo json_encode(array('ok' => true, 'linked' => $g ? 1 : 0, 'email' => ($g && isset($g['email'])) ? $g['email'] : '', 'hasPw' => (trim(isset($c['password']) ? $c['password'] : '') !== '') ? 1 : 0)); exit;
+    }
+    if ($fn === 'gglink') { // prepojenie Google účtu pre prihlásenie (firemný token; fáza 2 v1.20.000)
+        $c = sklad_auth();
+        if (!$c) { sklad_unauth_exit(); }
+        $g = sklad_gg_verify(isset($b['idToken']) ? (string) $b['idToken'] : '');
+        if (!$g) { http_response_code(400); echo '{"error":"Neplatné Google prihlásenie – skúste to znova."}'; exit; }
+        $cid = sklad_clean_id($c['id']);
+        foreach (sklad_companies(sklad_cfg()) as $cc) {
+            if (sklad_clean_id(isset($cc['id']) ? $cc['id'] : '') !== $cid && !empty($cc['google']) && is_array($cc['google']) && isset($cc['google']['sub']) && $cc['google']['sub'] === $g['sub']) { http_response_code(400); echo '{"error":"Tento Google účet už je prepojený s inou firmou."}'; exit; }
+        }
+        $cfg = sklad_cfg();
+        foreach ($cfg['companies'] as &$cc) { if (sklad_clean_id(isset($cc['id']) ? $cc['id'] : '') === $cid) { $cc['google'] = array('sub' => $g['sub'], 'email' => $g['email'], 'linked' => date('Y-m-d')); } }
+        unset($cc);
+        if (!sklad_users_write($cfg)) { http_response_code(500); echo '{"error":"users.json sa nedá zapísať."}'; exit; }
+        echo json_encode(array('ok' => true, 'email' => $g['email'])); exit;
+    }
+    if ($fn === 'ggunlink') { // odpojenie Google účtu (firemný token; v1.20.000)
+        $c = sklad_auth();
+        if (!$c) { sklad_unauth_exit(); }
+        if (trim((isset($c['password']) ? $c['password'] : '')) === '') { http_response_code(400); echo '{"error":"Najprv si nastavte prihlasovacie heslo – inak by ste sa nemohli prihlásiť."}'; exit; }
+        $cid = sklad_clean_id($c['id']);
+        $cfg = sklad_cfg();
+        foreach ($cfg['companies'] as &$cc) { if (sklad_clean_id(isset($cc['id']) ? $cc['id'] : '') === $cid) { unset($cc['google']); } }
+        unset($cc);
+        if (!sklad_users_write($cfg)) { http_response_code(500); echo '{"error":"users.json sa nedá zapísať."}'; exit; }
+        echo '{"ok":true}'; exit;
+    }
+    if ($fn === 'track') { // anonymná návštevnosť (volá sa z JS len so súhlasom s cookies): {p}
         $page = isset($b['p']) ? strtolower(trim($b['p'])) : '';
         if (strlen($page) > 20) { $page = substr($page, 0, 20); }
         if (!preg_match('/^[a-z]+$/', $page)) { http_response_code(400); echo '{"error":"bad request"}'; exit; }
@@ -6214,6 +6514,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($done) sklad_seclog('unblock', $ip);
             echo '{"ok":true}'; exit;
         }
+        if ($action === 'errdone') { // v1.36.019: označiť chyby ako vyriešené server-side (vidno na všetkých zariadeniach): {keys:[...]} | {k:'...'} | {clear:true}
+            $m = sklad_errdone_read();
+            if (!empty($b['clear'])) { $m = array(); }
+            else {
+                $keys = (isset($b['keys']) && is_array($b['keys'])) ? $b['keys'] : array();
+                $k0 = isset($b['k']) ? (string) $b['k'] : '';
+                if ($k0 !== '') { $keys[] = $k0; }
+                foreach ($keys as $k) { $k = trim((string) $k); if ($k !== '' && strlen($k) < 300) { $m[$k] = time(); } }
+            }
+            if (!sklad_errdone_write($m)) { http_response_code(500); echo '{"error":"adm-errdone.json sa nedá zapísať (práva)."}'; exit; }
+            echo json_encode(array('ok' => true, 'errdone' => $m)); exit;
+        }
         if ($action === 'seclogclear') { // vyčistiť bezpečnostný log
             global $STORAGE;
             @file_put_contents($STORAGE . '/security-log.json', '[]', LOCK_EX);
@@ -6244,6 +6556,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
             echo json_encode(array('ok' => true, 'until' => $ext)); exit;
+        }
+        if ($action === 'orderclose') { // v1.36.020: označiť objednávku za vyriešenú BEZ predĺženia predplatného a bez e-mailu: {vs}
+            $vs = (string) (isset($b['vs']) ? $b['vs'] : '');
+            $orders = sklad_orders_read();
+            $found = false;
+            foreach ($orders as &$o) { if (isset($o['vs']) && (string) $o['vs'] === $vs) { $o['done'] = 1; $found = true; } }
+            unset($o);
+            if (!$found) { http_response_code(404); echo '{"error":"Objednávka sa nenašla."}'; exit; }
+            if (!sklad_orders_write($orders)) { http_response_code(500); echo '{"error":"orders.json sa nedá zapísať."}'; exit; }
+            echo '{"ok":true}'; exit;
         }
         if ($action === 'orderdel') { // zmazať objednávku: {vs}
             $vs = (string) (isset($b['vs']) ? $b['vs'] : '');
@@ -6368,7 +6690,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $oldPw = isset($b['oldPw']) ? $b['oldPw'] : '';
         $newPw = isset($b['newPw']) ? $b['newPw'] : '';
         if ($newPw === '') { http_response_code(400); echo '{"error":"Nové heslo nesmie byť prázdne."}'; exit; }
-        if (!sklad_pw_verify($oldPw, isset($c['password']) ? $c['password'] : '')) { http_response_code(401); echo '{"error":"Staré heslo nie je správne."}'; exit; }
+        if (trim((string) (isset($c['password']) ? $c['password'] : '')) !== '' && !sklad_pw_verify($oldPw, $c['password'])) { http_response_code(401); echo '{"error":"Staré heslo nie je správne."}'; exit; } // účty bez hesla (Google registrácia, v1.20.000) staré heslo nevyžadujú
         $cid = sklad_clean_id($c['id']);
         $sklad_new_stored = sklad_pw_hash($newPw);
         foreach ($companies as &$cc) { if (sklad_clean_id($cc['id']) === $cid) { $cc['password'] = $sklad_new_stored; } }
@@ -6527,7 +6849,7 @@ function openStockStateModal() {
   const old = document.getElementById('stockStateOverlay'); if (old) old.remove();
   const ov = document.createElement('div');
   ov.id = 'stockStateOverlay';
-  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1001;overflow:auto;padding:24px 10px';
+  ov.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;inset:0;background:rgba(0,0,0,.45);z-index:1001;overflow:auto;padding:24px 10px'; // v1.36.014: top/left/right/bottom navyše – staršie mobilné prehliadače nepoznajú inset (inset ponechané kvôli mobilnému CSS selektoru)
   ov.innerHTML = `<div style="background:#fff;max-width:480px;margin:0 auto;border-radius:8px;padding:16px 18px;box-shadow:0 8px 30px rgba(0,0,0,.3)">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
       <h2 style="margin:0">🖨 Stav na sklade</h2>
@@ -6597,7 +6919,8 @@ function printStockState(upTo, showZero, showNeg, showSvc) {
 const trFlagColor = (k) => (state.flagColors && state.flagColors['tr_' + k]) || (k === 'inv' ? '#2563eb' : '#16a34a'); // vyfakturované = modrá, zaplatené = zelená
 const trKm = (t) => (Number(t.km) > 0 ? Number(t.km) : 0); // v1.30.001: km jazdy (0 = neznáme)
 let trSelIds = new Set(); // v1.30.010: hromadné označenie jázd (checkboxy vľavo) – len v pamäti, neukladá sa
-let sluzbaFilter = { rok: '', typ: '', partner: '', stav: '', text: '', mesiace: true }; // v1.35.002: filtre sekcie Služby
+let trashTrSelIds = new Set(); // v1.36.051: označenie služieb v koši (obnoviť/vymazať označené) – len v pamäti
+let sluzbaFilter = { rok: '', rokInit: false, typ: '', partner: '', stav: '', text: '', mesiace: true }; // v1.35.002: filtre sekcie Služby; v1.36.051: rokInit – predvolený rok sa nastaví len pri prvom zobrazení, „Všetky roky“ (rok='') potom prežíva prekreslenie
 const SLUZBA_UNITS = ['ks','km','m','hod','mes','paleta','t']; // v1.35.002: jednotky služieb
 const trQty = (t) => { const q = Number(t.qty); if (q > 0) return q; return (Number(t.km) > 0 ? Number(t.km) : 1); }; // v1.35.002: množstvo (spätná kompatibilita jázd)
 const trUnit = (t) => (t.unit || (Number(t.km) > 0 ? 'km' : 'ks')); // v1.35.002
@@ -6621,10 +6944,14 @@ function renderDoprava() {
   // v1.35.002: sekcia 🛠️ Služby – filtre, mesiace so súčtami v jednej tabuľke
   const M_SK = ['Január','Február','Marec','Apríl','Máj','Jún','Júl','August','September','Október','November','December'];
   const years = [...new Set(state.transport.map(t => String(t.date||'').slice(0,4)))].filter(y => /^[0-9]{4}$/.test(y)).sort().reverse();
-  if (!sluzbaFilter.rok && years.length) sluzbaFilter.rok = String((new Date()).getFullYear());
-  if (sluzbaFilter.rok && !years.includes(sluzbaFilter.rok)) sluzbaFilter.rok = (years[0] || '');
+  if (sluzbaFilter.rokInit !== true && years.length) { // v1.36.051: FIX „Všetky roky“ – predvolený rok sa dosadí IBA pri prvom zobrazení; potom už hodnota zvolená používateľom (aj prázdna = všetky roky) prežíva každé prekreslenie (dovtedy sa rok='' pri každom rendri prepísal na aktuálny rok a „Všetky roky“ nikdy nezobrazilo všetky)
+    sluzbaFilter.rokInit = true;
+    const cy = String((new Date()).getFullYear());
+    sluzbaFilter.rok = years.includes(cy) ? cy : (years[0] || '');
+  }
   const partners = [...new Set(state.transport.map(t => String(t.partner||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'sk'));
   let list = sluzbaListFiltered(); // v1.36.049: filtrovanie na jednom mieste (shared s hromadnými akciami)
+  trSelIds = new Set([...trSelIds].filter(id => list.some(t => String(t.id) === String(id)))); // v1.36.051: FILTER JE ROZHODUJÚCI – označené môžu byť len VIDITEĽNÉ (vyfiltrované) služby; zmena filtra automaticky odznačí všetko, čo pod nový filter nepatrí
   list.sort((a,b) => String(b.date||'').localeCompare(String(a.date||'')) || String(b.id||'').localeCompare(String(a.id||'')));
   const badge = (t) => { const d = (state.sluzbaTypy||[]).find(y => y.name === (t.typ||'Doprava')); return d
     ? '<span style="display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;background:' + d.bg + ';color:' + d.fg + '">' + esc(d.name) + '</span>'
@@ -6646,7 +6973,7 @@ function renderDoprava() {
       <td class="muted" style="max-width:220px">${esc(t.note||'')}</td>
       <td style="text-align:center" title="Dvojklik: označiť/zrušiť">${trBall(t,'inv')}</td>
       <td style="text-align:center" title="Dvojklik: označiť/zrušiť">${trBall(t,'paid')}</td>
-      <td class="no-print" style="white-space:nowrap"><button class="btn sec" data-tr-edit="${esc(t.id)}" title="Upraviť">✎</button> <button class="btn sec" data-tr-dup="${esc(t.id)}" title="Duplikovať s dnešným dátumom">⧉</button> <button class="btn sec" data-tr-del="${esc(t.id)}" title="Zmazať">🗑</button></td>
+      <td class="no-print" style="white-space:nowrap"><button class="btn sec" data-tr-edit="${esc(t.id)}" title="Upraviť">✎</button> <button class="btn sec" data-tr-dup="${esc(t.id)}" title="Duplikovať s dnešným dátumom">⧉</button> <button class="btn sec" data-tr-del="${esc(t.id)}" title="Do koša">🗑</button></td>
     </tr>`;
   };
   const mSum = (rs) => { // v1.35.002: súčty za mesiac
@@ -6689,7 +7016,7 @@ function renderDoprava() {
     <span style="flex:1"></span>
     <button class="btn sec" id="trMarkPaid" title="Zaškrtnuté služby označí ako zaplatené">✓ Označiť ako zaplatené</button>
     <button class="btn sec" id="trMarkInv" title="Zaškrtnuté služby označí ako vyfakturované">🧾 Označiť ako vyfakturované</button>
-    <button class="btn sec" id="trSelDel" title="Zmaže zaškrtnuté služby" style="color:#b91c1c">🗑 Vymazať označené</button> <!-- v1.35.012 / v1.1.5: hromadné vymazanie -->
+    <button class="btn sec" id="trSelDel" title="Presunie zaškrtnuté služby do koša" style="color:#b91c1c">🗑 Vymazať označené</button> <!-- v1.35.012 / v1.1.5: hromadné vymazanie -->
     <button class="btn sec" id="trSelNone" title="Zrušiť označenie">✕ Zrušiť označenie</button>
   </div>` : '';
   const typyOpts = (state.sluzbaTypy||[]).map(y => `<option value="${esc(y.name)}"${sluzbaFilter.typ === y.name ? ' selected' : ''}>${esc(y.name)}</option>`).join('');
@@ -6719,7 +7046,7 @@ function renderDoprava() {
   </div>
   <div class="card" style="padding:10px;margin-top:8px">
     <table>
-      <tr><th class="no-print" style="text-align:center" title="Označiť/zrušiť označenie všetkých služieb"><input type="checkbox" id="trSelAll" ${allSel ? 'checked' : ''}></th><th>Dátum</th><th>Typ</th><th>Popis</th><th>Odberateľ</th><th style="text-align:right">Mn.</th><th style="text-align:right">Cena ${vatOn() ? 'bez DPH ' : ''}€/MJ</th><th style="text-align:right">Suma ${vatOn() ? 'bez DPH' : ''}</th>${vatOn() ? '<th>DPH</th><th style="text-align:right">Suma s DPH</th>' : ''}<th>Poznámka</th><th style="text-align:center" title="Vyfakturované – dvojklikom zapnete/vypnete">Vyfakt.</th><th style="text-align:center" title="Zaplatené – dvojklikom zapnete/vypnete">Zapl.</th><th class="no-print">Akcie</th></tr>
+      <tr><th class="no-print" style="text-align:center" title="Označiť/zrušiť označenie všetkých VIDITEĽNÝCH (vyfiltrovaných) služieb"><input type="checkbox" id="trSelAll" ${allSel ? 'checked' : ''}></th><th>Dátum</th><th>Typ</th><th>Popis</th><th>Odberateľ</th><th style="text-align:right">Mn.</th><th style="text-align:right">Cena ${vatOn() ? 'bez DPH ' : ''}€/MJ</th><th style="text-align:right">Suma ${vatOn() ? 'bez DPH' : ''}</th>${vatOn() ? '<th>DPH</th><th style="text-align:right">Suma s DPH</th>' : ''}<th>Poznámka</th><th style="text-align:center" title="Vyfakturované – dvojklikom zapnete/vypnete">Vyfakt.</th><th style="text-align:center" title="Zaplatené – dvojklikom zapnete/vypnete">Zapl.</th><th class="no-print">Akcie</th></tr>
       ${rowsHtml}
     </table>
     <p class="muted" style="margin:6px 0 0">Súčet služieb: <b>${list.length}</b> · celková suma ${vatOn() ? 'bez DPH ' : ''}<b>${fmt(totNoVat)} €</b>${vatOn() ? ` · s DPH <b>${fmt(totNoVat + totVat)} €</b>` : ''} · guličky: <b style="color:#2563eb">Vyfakturované</b> / <b style="color:#16a34a">Zaplatené</b> (dvojklik)</p>
@@ -8454,6 +8781,20 @@ function renderTrash() {
   const docsSorted = trashDocs.filter(d=>d.type !== 'C' && d.type !== 'F'); // príjemky a výdajky (v1.23.000: bez faktúr)
   const quotesSorted = trashDocs.filter(d=>d.type === 'C'); // cenové ponuky
   const faksSorted = trashDocs.filter(d=>d.type === 'F'); // faktúry (v1.23.000)
+  const trSorted = [...(t.transport||[])].sort((a,b)=>String(b.deletedAt||'').localeCompare(String(a.deletedAt||''))); // v1.36.051: služby v koši
+  const trashTrSelAll = trSorted.length > 0 && trSorted.every(x => trashTrSelIds.has(x.id));
+  const trashTrSelCount = trSorted.filter(x => trashTrSelIds.has(x.id)).length;
+  const trashTrRows = trSorted.map(x => `<tr>
+    <td class="no-print" style="text-align:center"><input type="checkbox" data-tr-trash-sel="${x.id}" ${trashTrSelIds.has(x.id) ? 'checked' : ''}></td>
+    <td>${dateSk(x.date)}</td>
+    <td style="text-align:left">${esc(x.typ||'Doprava')}</td>
+    <td style="text-align:left"><b>${esc(x.popis || x.route || '')}</b></td>
+    <td style="text-align:left">${esc(x.partner||'')}</td>
+    <td style="text-align:right">${fmt(trSuma(x))} €</td>
+    <td>${x.deletedAt ? dateSk(x.deletedAt.slice(0,10)) + ' ' + esc(x.deletedAt.slice(11,19)) : ''}</td>
+    <td><button class="btn" data-restore-transport="${x.id}">↩ Obnoviť</button>
+    <button class="btn danger" data-purge-transport="${x.id}">✕ Zmazať navždy</button></td>
+  </tr>`).join('');
   const itemRows = itemsSorted.map(i => `<tr>
     <td>${esc(i.name)}</td><td>${esc(i.unit||'ks')}</td>
     <td>${i.deletedAt ? dateSk(i.deletedAt.slice(0,10)) + ' ' + esc(i.deletedAt.slice(11,19)) : ''}</td>
@@ -8528,6 +8869,23 @@ function renderTrash() {
     </div>
     <div>
       <div class="row" style="justify-content:space-between;align-items:center">
+        <h3 style="margin:6px 0">🛠️ Služby (${trSorted.length})</h3>
+        ${trSorted.length ? '<button class="btn danger" id="purgeAllTransport">Vyprázdniť (služby)</button>' : ''}
+      </div>
+      ${trashTrSelCount ? `
+      <div class="card no-print" style="padding:8px 10px;margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#eef2f8;border:1px solid #dde3ea">
+        <b>Označené: ${trashTrSelCount}</b>
+        <span style="flex:1"></span>
+        <button class="btn" id="trTrashRestoreSel" title="Označené služby vráti späť do sekcie Služby">↩ Obnoviť označené</button>
+        <button class="btn danger" id="trTrashPurgeSel" title="Označené služby zmaže navždy">✕ Zmazať označené</button>
+      </div>` : ''}
+      <table>
+        <tr><th class="no-print" style="text-align:center" title="Označiť/zrušiť označenie všetkých služieb v koši"><input type="checkbox" id="trTrashSelAll" ${trashTrSelAll ? 'checked' : ''}></th><th>Dátum</th><th>Typ</th><th>Popis</th><th>Odberateľ</th><th style="text-align:right">Suma</th><th>Vymazané</th><th>Akcie</th></tr>
+        ${trashTrRows || '<tr><td colspan="8" class="muted" style="text-align:center">Žiadne vymazané služby.</td></tr>'}
+      </table>
+    </div>
+    <div>
+      <div class="row" style="justify-content:space-between;align-items:center">
         <h3 style="margin:6px 0">Partneri (${(t.partners||[]).length})</h3>
       </div>
       <table>
@@ -8543,7 +8901,7 @@ function renderTrash() {
       </table>
     </div>
   </div>
-  <p class="muted" style="margin-top:10px">Položky, doklady a partneri v koši sa do skladových výpočtov nerátajú. Obnovenie vráti záznam späť (použije sa pôvodné ID, takže doklady sa znova spária s položkami).</p>`;
+  <p class="muted" style="margin-top:10px">Položky, doklady, služby a partneri v koši sa do skladových výpočtov nerátajú. Obnovenie vráti záznam späť (použije sa pôvodné ID, takže doklady sa znova spária s položkami).</p>`;
 }
 // ====== Partneri ======
 let partnerQuery = '';
@@ -9912,6 +10270,59 @@ function bindEvents() {
     state.trash.partners = (state.trash.partners||[]).filter(x=>x.id!==b.dataset.purgePartner);
     saveState(); render();
   });
+  // kôš: služby (v1.36.051)
+  document.querySelectorAll('[data-tr-trash-sel]').forEach(cb => cb.onchange = () => {
+    if (cb.checked) trashTrSelIds.add(cb.dataset.trTrashSel); else trashTrSelIds.delete(cb.dataset.trTrashSel);
+    render();
+  });
+  const trTrashSelAll = $('#trTrashSelAll'); // označiť/zrušiť všetko v koši služieb
+  if (trTrashSelAll) trTrashSelAll.onchange = () => {
+    (state.trash.transport||[]).forEach(x => { if (trTrashSelAll.checked) trashTrSelIds.add(x.id); else trashTrSelIds.delete(x.id); });
+    render();
+  };
+  document.querySelectorAll('[data-restore-transport]').forEach(b => b.onclick = () => {
+    const x = (state.trash.transport||[]).find(y=>y.id===b.dataset.restoreTransport);
+    if (!x) return;
+    delete x.deletedAt;
+    state.trash.transport = (state.trash.transport||[]).filter(y=>y.id!==x.id);
+    state.transport.push(x);
+    trashTrSelIds.delete(x.id);
+    skladAudit('↩ Obnovená služba z koša: ' + (x.popis || x.route || '') + ' (' + dateSk(x.date) + ')');
+    saveState(); render();
+  });
+  document.querySelectorAll('[data-purge-transport]').forEach(b => b.onclick = () => {
+    if (!confirm('Naozaj navždy zmazať službu z koša? Túto akciu nie je možné vrátiť.')) return;
+    state.trash.transport = (state.trash.transport||[]).filter(y=>y.id!==b.dataset.purgeTransport);
+    trashTrSelIds.delete(b.dataset.purgeTransport);
+    saveState(); render();
+  });
+  const trTrashRestoreSel = $('#trTrashRestoreSel'); // obnoviť označené služby z koša
+  if (trTrashRestoreSel) trTrashRestoreSel.onclick = () => {
+    const sel = (state.trash.transport||[]).filter(x => trashTrSelIds.has(x.id));
+    if (!sel.length) return;
+    sel.forEach(x => { delete x.deletedAt; state.transport.push(x); trashTrSelIds.delete(x.id); });
+    const selIds = new Set(sel.map(x => x.id));
+    state.trash.transport = (state.trash.transport||[]).filter(x => !selIds.has(x.id));
+    skladAudit('↩ Obnovených ' + sel.length + ' služieb z koša');
+    saveState(); render();
+  };
+  const trTrashPurgeSel = $('#trTrashPurgeSel'); // zmazať označené služby z koša navždy
+  if (trTrashPurgeSel) trTrashPurgeSel.onclick = () => {
+    const sel = (state.trash.transport||[]).filter(x => trashTrSelIds.has(x.id));
+    if (!sel.length) return;
+    if (!confirm('Naozaj navždy zmazať ' + sel.length + ' označených služieb z koša? Túto akciu nie je možné vrátiť.')) return;
+    state.trash.transport = (state.trash.transport||[]).filter(x => !trashTrSelIds.has(x.id));
+    sel.forEach(x => trashTrSelIds.delete(x.id));
+    skladAudit('🗑 ' + sel.length + ' služieb z koša zmazaných navždy');
+    saveState(); render();
+  };
+  const purgeAllTransport = $('#purgeAllTransport'); // vyprázdniť kôš služieb
+  if (purgeAllTransport) purgeAllTransport.onclick = () => {
+    if (!confirm('Naozaj navždy zmazať všetkých ' + (state.trash.transport||[]).length + ' služieb z koša?')) return;
+    (state.trash.transport||[]).forEach(x => trashTrSelIds.delete(x.id));
+    state.trash.transport = [];
+    saveState(); render();
+  };
   // doklady – otvorenie okna nového dokladu
   const newReceipt = $('#newReceipt');
   if (newReceipt) newReceipt.onclick = () => { draftType='P'; editingDocId=null; resetDraftLines(10); docModalOpen=true; render(); };
@@ -10826,16 +11237,18 @@ function buildCalcMenu() {
     skladAudit('🛠️ Označených ' + n + ' služieb ako vyfakturovaných');
     trSelIds.clear(); saveState(); render();
   };
-  const trSelDel = $('#trSelDel'); // v1.35.012 / v1.1.5: hromadné vymazanie označených služieb
+  const trSelDel = $('#trSelDel'); // v1.35.012 / v1.1.5: hromadné vymazanie označených služieb; v1.36.051: PRESUN DO KOŠA (nie natrvalo)
   if (trSelDel) trSelDel.onclick = () => {
     const vis = new Set(sluzbaListFiltered().map(t => String(t.id))); // v1.36.049: vymažú sa len OZNAČENÉ a VIDITEĽNÉ (vo filtri) služby – nikdy celý sklad ostatných kategórií
     const sel = state.transport.filter(t => vis.has(String(t.id)) && trSelIds.has(t.id));
     if (!sel.length) return;
     const suma = sel.reduce((a,t) => a + trSuma(t), 0);
-    if (!confirm('Vymazať ' + sel.length + ' označených služieb (suma ' + fmt(suma) + ' €)?\n\nTáto akcia sa nedá vrátiť.')) return;
+    if (!confirm('Presunúť ' + sel.length + ' označených služieb (suma ' + fmt(suma) + ' €) do koša?\n\nZ koša ich môžete kedykoľvek obnoviť.')) return;
+    const now = new Date().toISOString();
+    sel.forEach(t => { t.deletedAt = now; state.trash.transport.push(t); });
     const selIds = sel.map(t => String(t.id));
     state.transport = state.transport.filter(t => !selIds.includes(String(t.id)));
-    skladAudit('🗑 Zmazaných ' + sel.length + ' označených služieb (suma ' + fmt(suma) + ' €)');
+    skladAudit('🗑 Presunutých ' + sel.length + ' označených služieb do koša (suma ' + fmt(suma) + ' €)');
     trSelIds.clear(); saveState(); render();
   };
   const trSelNone = $('#trSelNone'); // v1.30.010
@@ -10848,9 +11261,11 @@ function buildCalcMenu() {
   document.querySelectorAll('[data-tr-del]').forEach(b => b.onclick = () => {
     const t = state.transport.find(x => x.id === b.dataset.trDel);
     if (!t) return;
-    if (!confirm('Zmazať službu ' + (t.popis || t.route || '') + ' zo dňa ' + dateSk(t.date) + '?')) return;
+    if (!confirm('Presunúť službu ' + (t.popis || t.route || '') + ' zo dňa ' + dateSk(t.date) + ' do koša?')) return; // v1.36.051: do koša (obnoviteľné), nie natrvalo
+    t.deletedAt = new Date().toISOString();
+    state.trash.transport.push(t);
     state.transport = state.transport.filter(x => x.id !== t.id);
-    skladAudit('🗑 Zmazaná služba: ' + (t.popis || t.route || '') + ' (' + dateSk(t.date) + ')');
+    skladAudit('🗑 Služba presunutá do koša: ' + (t.popis || t.route || '') + ' (' + dateSk(t.date) + ')');
     saveState(); render();
   });
   // zmena farby značky (v1.14.000) – Nastavenia, plány Pro a Legend
